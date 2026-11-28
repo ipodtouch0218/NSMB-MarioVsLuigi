@@ -97,11 +97,10 @@ namespace Quantum {
                 } 
             } else if (Combo == 1) {
                 Speed = asset.Speed * (10 - Frame) / 10;
-                physicsObject->Velocity.Y = 0;
+                FollowSpeedVertically(physicsObject);
                 if (Frame >= 10) {
                     Combo = 2;
                     Frame = 0;
-                    UpdateBoomerangHeight(f, thisEntity, physicsObject);
                 }
             } else {
                 Speed = Combo == 3 || Frame >= 10 ? asset.Speed : asset.Speed * Frame / 10;
@@ -123,12 +122,17 @@ namespace Quantum {
 
                 if (Combo == 3) {
                     // Fly past the owner, then hover
+                    FollowSpeedVertically(physicsObject);
                     if (Frame >= OvershootFrames) {
                         OvershootFrames /= 2;
                         Combo = 1;
                         Frame = 0;
                     }
                     return;
+                }
+
+                if (Frame == 1) {
+                    UpdateBoomerangHeight(f, thisEntity, physicsObject);
                 }
 
                 if (f.Unsafe.TryGetPointer(Owner, out Transform2D* ownerTransform) && f.Unsafe.TryGetPointer(Owner, out PhysicsCollider2D* ownerCollider)) {
@@ -152,12 +156,11 @@ namespace Quantum {
                 }
 
                 physicsObject->Velocity.X = Speed * (FacingRight ? 1 : -1);
+                FollowSpeedVertically(physicsObject);
             }
         }
 
         private void UpdateBoomerangHeight(Frame f, EntityRef thisEntity, PhysicsObject* physicsObject) {
-            var asset = f.FindAsset(Asset);
-
             physicsObject->Velocity.Y = 0;
 
             if (!f.Unsafe.TryGetPointer(thisEntity, out Transform2D* transform)
@@ -171,9 +174,15 @@ namespace Quantum {
             FP threshold = ownerCollider->Shape.Box.Extents.Y + collider->Shape.Box.Extents.Y;
 
             if (heightDifference > threshold) {
-                physicsObject->Velocity.Y = asset.Speed / 2;
+                physicsObject->Velocity.Y = Speed / 2;
             } else if (heightDifference < -threshold) {
-                physicsObject->Velocity.Y = -asset.Speed / 2;
+                physicsObject->Velocity.Y = -Speed / 2;
+            }
+        }
+
+        private void FollowSpeedVertically(PhysicsObject* physicsObject) {
+            if (physicsObject->Velocity.Y != 0) {
+                physicsObject->Velocity.Y = (physicsObject->Velocity.Y > 0 ? Speed : -Speed) / 2;
             }
         }
     }

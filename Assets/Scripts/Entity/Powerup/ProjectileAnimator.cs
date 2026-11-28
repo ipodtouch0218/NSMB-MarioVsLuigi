@@ -1,4 +1,5 @@
 using NSMB.Entities.Player;
+using NSMB.Sound;
 using NSMB.UI.Game;
 using NSMB.Utilities;
 using NSMB.Utilities.Components;
@@ -36,6 +37,7 @@ namespace NSMB.Entities.CoinItems {
 
         //---Private Variables
         private CharacterSpecificPalette skin;
+        private LoopingSoundPlayer loopingSound;
         private EntityRef owner;
         private bool ownerIsHammerSuit;
         private MaterialPropertyBlock materialBlock;
@@ -49,6 +51,11 @@ namespace NSMB.Entities.CoinItems {
         }
 
         public void Awake() {
+            loopingSound = GetComponentInChildren<LoopingSoundPlayer>(true);
+            if (loopingSound) {
+                loopingSound.enabled = false;
+            }
+
             // Awake void from MarioPlayerAnimator.cs
             renderers.AddRange(GetComponentsInChildren<MeshRenderer>(true));
             renderers.AddRange(GetComponentsInChildren<SkinnedMeshRenderer>(true));
@@ -98,6 +105,7 @@ namespace NSMB.Entities.CoinItems {
                     ResolveOwnerPalette(PredictedFrame);
                     ApplyPaletteColors();
                 }
+                UpdateLoopingSound(projectile);
             }
 
             if (animator) {
@@ -105,6 +113,31 @@ namespace NSMB.Entities.CoinItems {
             }
             if (legacySpriteAnimator) {
                 legacySpriteAnimator.enabled = PredictedFrame.Global->GameState == GameState.Playing;
+            }
+        }
+
+        private unsafe void UpdateLoopingSound(Projectile* projectile) {
+            if (!loopingSound) {
+                return;
+            }
+
+            // Sound can't play when...
+            // Spawned inside a wall
+            // Game ended
+            // Replay paused
+            bool shouldPlay = projectile->CheckedCollision
+                && PredictedFrame.Global->GameState == GameState.Playing
+                && Time.timeScale > 0;
+
+            if (shouldPlay) {
+                if (loopingSound.enabled) {
+                    loopingSound.Unpause();
+                } else {
+                    // Start() plays the sound
+                    loopingSound.enabled = true;
+                }
+            } else if (loopingSound.enabled) {
+                loopingSound.Pause();
             }
         }
 

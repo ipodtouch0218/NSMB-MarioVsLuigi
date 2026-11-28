@@ -59,7 +59,7 @@ namespace Quantum {
                         // Keep them alive
                         return;
                     } else {
-                        Destroy(f, filter.Entity, asset.DestroyParticleEffect);
+                        Destroy(f, filter.Entity, asset.Effect == ProjectileEffectType.Boomerang ? ParticleEffect.None : asset.DestroyParticleEffect);
                         return;
                     }
                 }
