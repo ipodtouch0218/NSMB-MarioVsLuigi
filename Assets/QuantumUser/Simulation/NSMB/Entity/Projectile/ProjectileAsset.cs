@@ -16,7 +16,6 @@ public class ProjectileAsset : AssetObject, ISoundOverrideProvider {
     public bool HasCollision = true;
     public bool DoesntEffectBlueShell = true;
     public bool CollectCoins = false;
-    public bool CollectObjectives = false; // Star coins and stationary big stars, collected for the owner
     public bool BreakBreakableTiles = false;
 
     public byte MaxProjectiles = 6;

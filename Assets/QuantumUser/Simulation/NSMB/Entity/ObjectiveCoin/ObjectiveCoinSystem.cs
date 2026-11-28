@@ -118,7 +118,7 @@ namespace Quantum {
             f.Events.MarioPlayerObjectiveCoinsChanged(entity);
         }
 
-        public static void OnStarCoinMarioInteraction(Frame f, EntityRef starCoinEntity, EntityRef marioEntity) {
+        public void OnStarCoinMarioInteraction(Frame f, EntityRef starCoinEntity, EntityRef marioEntity) {
             if (!f.Exists(starCoinEntity) || f.DestroyPending(starCoinEntity)) {
                 return;
             }

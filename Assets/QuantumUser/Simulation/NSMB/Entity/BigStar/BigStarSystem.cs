@@ -104,7 +104,7 @@ namespace Quantum {
             physicsObject->Velocity.X = bigStar->Speed * (bigStar->FacingRight ? 1 : -1);
         }
 
-        public static void OnBigStarMarioInteraction(Frame f, EntityRef starEntity, EntityRef marioEntity) {
+        public void OnBigStarMarioInteraction(Frame f, EntityRef starEntity, EntityRef marioEntity) {
             if (!f.Exists(starEntity) || f.DestroyPending(starEntity)) {
                 return;
             }
