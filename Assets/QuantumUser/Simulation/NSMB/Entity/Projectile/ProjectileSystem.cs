@@ -14,6 +14,8 @@ namespace Quantum {
         public override void OnInit(Frame f) {
             f.Context.Interactions.Register<Projectile, Projectile>(f, OnProjectileProjectileInteraction);
             f.Context.Interactions.Register<Projectile, Coin>(f, OnProjectileCoinInteraction);
+            f.Context.Interactions.Register<Projectile, StarCoin>(f, OnProjectileStarCoinInteraction);
+            f.Context.Interactions.Register<Projectile, BigStar>(f, OnProjectileBigStarInteraction);
         }
 
         public override void Update(Frame f, ref Filter filter, VersusStageData stage) {
@@ -210,6 +212,28 @@ namespace Quantum {
 
             if (asset.CollectCoins) {
                 CoinSystem.TryCollectCoin(f, coinEntity, projectile->Owner);
+            }
+        }
+
+        private void OnProjectileStarCoinInteraction(Frame f, EntityRef projectileEntity, EntityRef starCoinEntity) {
+            var projectile = f.Unsafe.GetPointer<Projectile>(projectileEntity);
+            var asset = f.FindAsset(projectile->Asset);
+
+            if (asset.CollectObjectives && f.Has<MarioPlayer>(projectile->Owner)) {
+                ObjectiveCoinSystem.OnStarCoinMarioInteraction(f, starCoinEntity, projectile->Owner);
+            }
+        }
+
+        private void OnProjectileBigStarInteraction(Frame f, EntityRef projectileEntity, EntityRef bigStarEntity) {
+            var projectile = f.Unsafe.GetPointer<Projectile>(projectileEntity);
+            var asset = f.FindAsset(projectile->Asset);
+
+            // Only stationary stars (the ones that spawn on the stage), not the ones dropped by players
+            if (asset.CollectObjectives
+                && f.Has<MarioPlayer>(projectile->Owner)
+                && f.Unsafe.GetPointer<BigStar>(bigStarEntity)->IsStationary) {
+
+                BigStarSystem.OnBigStarMarioInteraction(f, bigStarEntity, projectile->Owner);
             }
         }
 
