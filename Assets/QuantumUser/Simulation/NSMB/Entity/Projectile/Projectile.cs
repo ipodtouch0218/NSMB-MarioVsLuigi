@@ -91,20 +91,20 @@ namespace Quantum {
             Frame++;
 
             if (Combo == 0) {
-                if (Frame >= 25) {
+                if (Frame >= 20) {
                     Combo = 1;
                     Frame = 0;
                 } 
             } else if (Combo == 1) {
-                Speed = 0;
+                Speed = asset.Speed * (10 - Frame) / 10;
                 physicsObject->Velocity.Y = 0;
-                if (Frame >= 20) {
+                if (Frame >= 10) {
                     Combo = 2;
                     Frame = 0;
                     UpdateBoomerangHeight(f, thisEntity, physicsObject);
                 }
             } else {
-                Speed = asset.Speed;
+                Speed = Combo == 3 || Frame >= 10 ? asset.Speed : asset.Speed * Frame / 10;
 
                 if (!f.Unsafe.TryGetPointer(thisEntity, out Transform2D* transform) || !f.Unsafe.TryGetPointer(thisEntity, out PhysicsCollider2D* collider)) {
                     return;
@@ -122,7 +122,7 @@ namespace Quantum {
                 physicsObject->Gravity = FPVector2.Zero;
 
                 if (Combo == 3) {
-                    // Keep flying past the owner (FacingRight isn't changed), then hover again
+                    // Fly past the owner, then hover
                     if (Frame >= OvershootFrames) {
                         OvershootFrames /= 2;
                         Combo = 1;
@@ -131,19 +131,20 @@ namespace Quantum {
                     return;
                 }
 
-                if (f.Unsafe.TryGetPointer(Owner, out Transform2D* ownerTransform)) {
-                    QuantumUtils.UnwrapWorldLocations(stage, transform->Position, ownerTransform->Position, out _, out FPVector2 closestOwner);
+                if (f.Unsafe.TryGetPointer(Owner, out Transform2D* ownerTransform) && f.Unsafe.TryGetPointer(Owner, out PhysicsCollider2D* ownerCollider)) {
+                    FPVector2 ownerCenter = ownerTransform->Position + ownerCollider->Shape.Centroid + new FPVector2(0, ownerCollider->Shape.Box.Extents.Y / 2);
+                    QuantumUtils.UnwrapWorldLocations(stage, transform->Position, ownerCenter, out _, out FPVector2 closestOwner);
                     FP distanceX = closestOwner.X - transform->Position.X;
 
                     if (FPMath.Abs(distanceX) > Speed * f.DeltaTime) {
                         // Keep track of the owner's X position
                         FacingRight = distanceX > 0;
                     } else if (OvershootFrames < 5) {
-                        // Reached the owner's X, and there's no overshoot left
-                        ProjectileSystem.Destroy(f, thisEntity, asset.DestroyParticleEffect);
+                        // Reached the owner's X, and there's no overshoot left. Target owner real-time
+                        physicsObject->Velocity = (closestOwner - transform->Position).Normalized * Speed;
                         return;
                     } else {
-                        // Reached the owner's X, fly past it
+                        // Reached their X position, overshoot
                         Combo = 3;
                         Frame = 0;
                         UpdateBoomerangHeight(f, thisEntity, physicsObject);
@@ -154,7 +155,6 @@ namespace Quantum {
             }
         }
 
-        // Checks if the owner is decently above/below the boomerang, and sets its vertical velocity (up, down or none)
         private void UpdateBoomerangHeight(Frame f, EntityRef thisEntity, PhysicsObject* physicsObject) {
             var asset = f.FindAsset(Asset);
 
@@ -168,8 +168,6 @@ namespace Quantum {
             }
 
             FP heightDifference = (ownerTransform->Position.Y + ownerCollider->Shape.Centroid.Y) - (transform->Position.Y + collider->Shape.Centroid.Y);
-
-            // "Decent" = the hitboxes can't overlap vertically
             FP threshold = ownerCollider->Shape.Box.Extents.Y + collider->Shape.Box.Extents.Y;
 
             if (heightDifference > threshold) {

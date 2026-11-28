@@ -141,8 +141,10 @@ namespace Quantum {
                     continue;
                 }
                 InteractionDirection direction = contact.Normal.Y > FP._0_50
-                ? InteractionDirection.Down : contact.Normal.Y < -FP._0_50
-                ? InteractionDirection.Up : contact.Normal.X > 0
+                ? InteractionDirection.Down
+                : contact.Normal.Y < -FP._0_50
+                ? InteractionDirection.Up
+                : contact.Normal.X > 0
                 ? InteractionDirection.Left
                 : InteractionDirection.Right;
                 if (tile.Interact(f, entity, direction, contact.Tile, instance, out _)) {
@@ -234,11 +236,12 @@ namespace Quantum {
                 Destroy(f, projectileEntity, asset.DestroyParticleEffect);
             } else {
                 if (asset.Bounce) {
+                    Bounce(f, projectileEntity);
+                    
                     if (projectile->Speed < 1) {
                     Destroy(f, projectileEntity, asset.DestroyParticleEffect);
                     }
 
-                    Bounce(f, projectileEntity);
                     f.Events.EnemyKicked(hitEntity, false);
                 } else {
                     f.Events.BoomerangPierced(hitEntity);
