@@ -2245,7 +2245,11 @@ namespace Quantum {
                             mario->Powerdown(f, marioEntity, false, projectileEntity);
                         } else {
                             if (projectile->Combo < 2) {
-                                didKnockback = mario->DoKnockback(f, marioEntity, projectilePhysics->Velocity.X < 0, dropStars ? 1 : 0, KnockbackStrength.FireballBump, projectile->Owner);
+                                if (!mario->IsInKnockback) {
+                                    didKnockback = mario->DoKnockback(f, marioEntity, projectilePhysics->Velocity.X < 0, dropStars ? 1 : 0, KnockbackStrength.FireballBump, projectile->Owner);
+                                } else {
+                                    return;
+                                }
                             } else {
                                 didKnockback = mario->DoKnockback(f, marioEntity, projectilePhysics->Velocity.X < 0, dropStars ? 1 : 0, KnockbackStrength.Normal, projectile->Owner);
                             }

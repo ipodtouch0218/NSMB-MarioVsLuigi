@@ -410,8 +410,17 @@ namespace Quantum {
         }
 
         public static void OnKoopaProjectileInteraction(Frame f, EntityRef koopaEntity, EntityRef projectileEntity) {
+            // Boomerang bloated the vars :sob:
+            var enemy = f.Unsafe.GetPointer<Enemy>(koopaEntity);
             var koopa = f.Unsafe.GetPointer<Koopa>(koopaEntity);
+            var koopaTransform = f.Unsafe.GetPointer<Transform2D>(koopaEntity);
+            var koopaPhysics = f.Unsafe.GetPointer<PhysicsObject>(koopaEntity);
+
+            var holdable = f.Unsafe.GetPointer<Holdable>(koopaEntity);
+
+            var projectile = f.Unsafe.GetPointer<Projectile>(projectileEntity);
             var projectileAsset = f.FindAsset(f.Unsafe.GetPointer<Projectile>(projectileEntity)->Asset);
+            var projectileTransform = f.Unsafe.GetPointer<Transform2D>(projectileEntity);
 
             switch (projectileAsset.Effect) {
             case ProjectileEffectType.KillEnemiesAndSoftKnockbackPlayers:
@@ -419,20 +428,30 @@ namespace Quantum {
                 koopa->Kill(f, koopaEntity, projectileEntity, EnemyKillReason.Special);
                 break;
             }
-            case ProjectileEffectType.Boomerang:
-                // Copied from OnEntityBumped
-                var transform = f.Unsafe.GetPointer<Transform2D>(koopaEntity);
-                var physicsObject = f.Unsafe.GetPointer<PhysicsObject>(koopaEntity);
+            case ProjectileEffectType.Boomerang: {
+                if (holdable->IgnoreOwnerFrames == 0) {
+                    QuantumUtils.UnwrapWorldLocations(f, koopaTransform->Position, projectileTransform->Position, out FPVector2 ourPos, out FPVector2 theirPos);
 
-                koopa->IsInShell = true;
-                koopa->EnterShell(f, koopaEntity, projectileEntity, true, false);
-                f.Events.PlayComboSound(koopaEntity, 0);
+                    if (koopa->IsInShell && !f.Exists(holdable->Holder)) {
+                        // KOOPA LAUNCHER
+                        enemy->ChangeFacingRight(f, koopaEntity, ourPos.X > theirPos.X);
+                        enemy->IgnoreOffscreen = true;
+                        koopa->EnterShell(f, koopaEntity, projectile->Owner, false, true);
+                        koopa->Kick(f, koopaEntity, projectile->Owner, 3);
+                        koopaPhysics->Velocity.Y = FP.FromString("10");
+                    } else {
+                        // Copied from OnEntityBumped
+                        koopa->IsInShell = true;
+                        koopa->EnterShell(f, koopaEntity, projectileEntity, true, false);
+                        holdable->IgnoreOwnerFrames = 15;
+                        f.Events.PlayComboSound(koopaEntity, 0);
 
-                var projectileTransform = f.Unsafe.GetPointer<Transform2D>(projectileEntity);
-                QuantumUtils.UnwrapWorldLocations(f, transform->Position, projectileTransform->Position, out FPVector2 ourPos, out FPVector2 theirPos);
-                physicsObject->Velocity = new FPVector2(ourPos.X > theirPos.X ? 1 : -1, Constants._5_50);
-                physicsObject->IsTouchingGround = false;
+                        koopaPhysics->Velocity = new FPVector2(ourPos.X > theirPos.X ? 1 : -1, Constants._5_50);
+                    }
+                    koopaPhysics->IsTouchingGround = false;
+                }
                 break;
+            }
             case ProjectileEffectType.Freeze: {
                 IceBlockSystem.Freeze(f, koopaEntity);
                 break;
