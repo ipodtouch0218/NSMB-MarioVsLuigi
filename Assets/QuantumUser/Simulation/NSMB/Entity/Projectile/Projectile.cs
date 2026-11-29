@@ -153,10 +153,10 @@ namespace Quantum {
                     FP distanceX = closestOwner.X - transform->Position.X;
 
                     if (FPMath.Abs(distanceX) > Speed * f.DeltaTime) {
-                        // Track owner
+                        // Track owner's X position
                         FacingRight = distanceX > 0;
                     } else if (OvershootFrames < 5) {
-                        // No overshoot left, target owner
+                        // No overshoot left, home
                         physicsObject->Velocity = (closestOwner - transform->Position).Normalized * Speed;
                         return;
                     } else {
