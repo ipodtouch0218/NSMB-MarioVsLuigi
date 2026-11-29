@@ -76,7 +76,7 @@ namespace Quantum {
             Frame = 0; // Lifetime frames counter
             OvershootFrames = 20; // Length of the next overshoot, halves after every overshoot
             transform->Position = spawnpoint;
-            // The prefab's terminal velocity is 0, which clamps any downward velocity to 0 after every physics step
+            // This is needed for Boomerang to descend equally as fast as ascending
             physicsObject->TerminalVelocity = -asset.Speed;
             physicsObject->Velocity = new(Speed * (FacingRight ? 1 : -1), 0);
         }
