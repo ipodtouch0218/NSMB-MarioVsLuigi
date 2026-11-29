@@ -73,7 +73,7 @@ namespace Quantum {
 
             // Physics
             Combo = 0; // There are 4 phases for Boomerang: 0 = going, 1 = pause, 2 = return, 3 = overshoot.
-            Frame = 0; // Lifetime frames counter
+            Frame = 0; // Lifetime counter
             OvershootFrames = 20; // Length of the next overshoot, halves after every overshoot
             transform->Position = spawnpoint;
             // This is needed for Boomerang to descend equally as fast as ascending
@@ -156,7 +156,7 @@ namespace Quantum {
                         // Track owner's X position
                         FacingRight = distanceX > 0;
                     } else if (OvershootFrames < 5) {
-                        // No overshoot left, home
+                        // No overshoot left, home to the owner
                         physicsObject->Velocity = (closestOwner - transform->Position).Normalized * Speed;
                         return;
                     } else {
