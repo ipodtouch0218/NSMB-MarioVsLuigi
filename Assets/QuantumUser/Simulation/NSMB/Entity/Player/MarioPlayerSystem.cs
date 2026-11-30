@@ -2210,13 +2210,13 @@ namespace Quantum {
             var boomerangXBlueShell = asset.Effect == ProjectileEffectType.Boomerang && !asset.DoesntEffectBlueShell && (mario->IsInShell || mario->IsCrouchedInShell);
 
             // Mario is "damageable" when he's...
-            // not in knockback (Boomerang skips it), not Mega
+            // not in knockback, not Mega
             // regular damageable checks (iframes is 0, not starman invincible)
             // not in a powerUP transition while mini (specifically)
             // Mario is in his Blue Shell and projectile doesn't affect blue Shell
             // Mario is crouched and touching the ground with Hammer Suit and projectile isn't a Boomerang
             // Team attack allows him to get hit
-            bool damageable = (asset.Effect == ProjectileEffectType.Boomerang || !mario->IsInKnockback)
+            bool damageable = !mario->IsInKnockback
                 && state != PowerupState.MegaMushroom
                 && (mario->IsDamageable(f) || (mario->TryGetCurrentPowerTransition(f, out _) && state == PowerupState.MiniMushroom))
                 && !((mario->IsCrouchedInShell || mario->IsInShell) && asset.DoesntEffectBlueShell)
@@ -2239,19 +2239,10 @@ namespace Quantum {
                     break;
                 case ProjectileEffectType.Boomerang:
                     // Opponent projectile
-                    if (dropStars) {
-                        if (state == PowerupState.MiniMushroom) {
-                            // Kill mini
-                            mario->Powerdown(f, marioEntity, false, projectileEntity);
-                        } else {
-                            if (projectile->Combo < 2) {
-                                // Regular knockback if in going phase
-                                didKnockback = mario->DoKnockback(f, marioEntity, projectilePhysics->Velocity.X < 0, dropStars ? 1 : 0, KnockbackStrength.FireballBump, projectile->Owner);
-                            } else {
-                                // Extra-hit upon turning around
-                                didKnockback = mario->DoKnockback(f, marioEntity, projectilePhysics->Velocity.X < 0, dropStars ? 1 : 0, KnockbackStrength.Normal, projectile->Owner);
-                            }
-                        }
+                    if (dropStars && state == PowerupState.MiniMushroom) {
+                        mario->Powerdown(f, marioEntity, false, projectileEntity);
+                    } else {
+                        didKnockback = mario->DoKnockback(f, marioEntity, projectilePhysics->Velocity.X < 0, dropStars ? 1 : 0, KnockbackStrength.FireballBump, projectile->Owner);
                     }
                     break;
                 case ProjectileEffectType.Freeze:
