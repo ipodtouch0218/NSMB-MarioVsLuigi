@@ -103,6 +103,7 @@ namespace Quantum {
                             } else {
                                 // "Ricochet" effect if not in return state
                                 projectile->Combo = 2;
+                                projectile->Frame = 0;
                             }
                         } else {
                             Destroy(f, filter.Entity, asset.DestroyParticleEffect);
@@ -141,12 +142,9 @@ namespace Quantum {
                     continue;
                 }
                 InteractionDirection direction = contact.Normal.Y > FP._0_50
-                ? InteractionDirection.Down
-                : contact.Normal.Y < -FP._0_50
-                ? InteractionDirection.Up
-                : contact.Normal.X > 0
-                ? InteractionDirection.Left
-                : InteractionDirection.Right;
+                ? InteractionDirection.Down : contact.Normal.Y < -FP._0_50
+                ? InteractionDirection.Up : contact.Normal.X > 0
+                ? InteractionDirection.Left : InteractionDirection.Right;
                 if (tile.Interact(f, entity, direction, contact.Tile, instance, out _)) {
                     broke = true;
                 }
@@ -173,35 +171,6 @@ namespace Quantum {
                 Destroy(f, projectileEntityB, assetB.DestroyParticleEffect);
                 return;
             }
-
-            bool aIsHammer = assetA.Effect == ProjectileEffectType.KillEnemiesAndSoftKnockbackPlayers && assetB.Effect == ProjectileEffectType.Boomerang;
-            bool bIsHammer = assetB.Effect == ProjectileEffectType.KillEnemiesAndSoftKnockbackPlayers && assetA.Effect == ProjectileEffectType.Boomerang;
-
-            if (aIsHammer || bIsHammer) {
-                EntityRef hammerEntity = aIsHammer ? projectileEntityA : projectileEntityB;
-                EntityRef boomerangEntity = aIsHammer ? projectileEntityB : projectileEntityA;
-
-                // Hammer collided with Boomerang. Bounce hammer and turn around Boomerang.
-                Bounce(f, hammerEntity);
-                TurnAroundBoomerang(f, boomerangEntity, hammerEntity);
-            }
-        }
-
-        public static void TurnAroundBoomerang(Frame f, EntityRef boomerangEntity, EntityRef otherEntity) {
-            var projectile = f.Unsafe.GetPointer<Projectile>(boomerangEntity);
-            var physicsObject = f.Unsafe.GetPointer<PhysicsObject>(boomerangEntity);
-            var asset = f.FindAsset(projectile->Asset);
-
-            QuantumUtils.UnwrapWorldLocations(f,
-                f.Unsafe.GetPointer<Transform2D>(otherEntity)->Position,
-                f.Unsafe.GetPointer<Transform2D>(boomerangEntity)->Position,
-                out FPVector2 otherPos, out FPVector2 boomerangPos);
-
-            bool hitFromRight = otherPos.X < boomerangPos.X;
-
-            projectile->Combo = 0;
-            projectile->Frame = 0;
-            physicsObject->Velocity.X = asset.Speed * (hitFromRight ? 1 : -1);
         }
 
         private void OnProjectileCoinInteraction(Frame f, EntityRef projectileEntity, EntityRef coinEntity) {
@@ -242,9 +211,15 @@ namespace Quantum {
                     Destroy(f, projectileEntity, asset.DestroyParticleEffect);
                     }
 
-                    f.Events.EnemyKicked(hitEntity, false);
+                    // Hammer only,
+                    if (asset.Effect == ProjectileEffectType.KillEnemiesAndSoftKnockbackPlayers) {
+                        f.Events.EnemyKicked(hitEntity, false);
+                    }
                 } else {
-                    f.Events.BoomerangPierced(hitEntity);
+                    // Boomerang only.
+                    if (asset.Effect == ProjectileEffectType.Boomerang) {
+                        f.Events.BoomerangPierced(hitEntity);
+                    }
                 }
             }
         }

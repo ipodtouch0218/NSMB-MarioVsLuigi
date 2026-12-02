@@ -2238,10 +2238,11 @@ namespace Quantum {
                     }
                     break;
                 case ProjectileEffectType.Boomerang:
-                    // Opponent projectile
+                    // opponent projectile & kill mini
                     if (dropStars && state == PowerupState.MiniMushroom) {
                         mario->Powerdown(f, marioEntity, false, projectileEntity);
                     } else {
+                        // same effect except left is based on X velocity
                         didKnockback = mario->DoKnockback(f, marioEntity, projectilePhysics->Velocity.X < 0, dropStars ? 1 : 0, KnockbackStrength.FireballBump, projectile->Owner);
                     }
                     break;
@@ -2283,10 +2284,8 @@ namespace Quantum {
 
                 if (boomerangXBlueShell) {
                     QuantumUtils.UnwrapWorldLocations(f,
-                        marioTransform->Position,
-                        projectileTransform->Position,
-                        out FPVector2 marioPos,
-                        out FPVector2 projectilePos);
+                        marioTransform->Position, projectileTransform->Position,
+                        out FPVector2 marioPos, out FPVector2 projectilePos);
                     bool hitFromRight = marioPos.X < projectilePos.X;
 
                     if (projectile->Combo < 2) {
@@ -2299,10 +2298,10 @@ namespace Quantum {
                         projectilePhysics->Velocity.X = asset.Speed * (hitFromRight ? 1 : -1);
                     }
 
-                    if (mario->IsInShell) {
+                    /*if (mario->IsInShell) {
                         mario->FacingRight = !hitFromRight;
                         f.Events.PlayBumpSound(marioEntity);
-                    } else if (mario->IsCrouchedInShell) {
+                    } else */if (mario->IsCrouchedInShell) {
                         mario->IsGroundpounding = false;
                         marioPhysics->Velocity.X = physicsInfo.WalkMaxVelocity[physicsInfo.StarSpeedStage] * (hitFromRight ? -1 : 1);
 
