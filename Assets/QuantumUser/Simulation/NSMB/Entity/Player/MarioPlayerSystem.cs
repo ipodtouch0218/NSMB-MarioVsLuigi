@@ -698,9 +698,9 @@ namespace Quantum {
             } else if (mario->WallslideRight) {
                 currentWallDirection = FPVector2.Right;
             } else if (inputs.Left.IsDown ^ inputs.Right.IsDown) {
-                if (inputs.Left.IsDown) {
+                if (inputs.Left.IsDown && physicsObject->IsTouchingLeftWall) {
                     currentWallDirection = FPVector2.Left;
-                } else if (inputs.Right.IsDown) {
+                } else if (inputs.Right.IsDown && physicsObject->IsTouchingRightWall) {
                     currentWallDirection = FPVector2.Right;
                 } else {
                     return;
@@ -726,7 +726,7 @@ namespace Quantum {
 
             if (mario->IsWallsliding || (canWallslide && (physicsObject->IsTouchingLeftWall || physicsObject->IsTouchingRightWall))) {
                 if (mario->JumpBufferFrames > 0 && mario->WalljumpFrames == 0 /* && !BounceJump */) {
-                    bool faceRight = (!mario->FacingRight || mario->WallslideLeft) && !mario->WallslideRight;
+                    bool faceRight = (currentWallDirection == FPVector2.Left);
                     // Perform walljump
                     physicsObject->Velocity = new(physics.WalljumpHorizontalVelocity * (faceRight ? 1 : -1), mario->CurrentPowerupState == PowerupState.MiniMushroom ? physics.WalljumpMiniVerticalVelocity : physics.WalljumpVerticalVelocity);
                     mario->JumpState = JumpState.SingleJump;
