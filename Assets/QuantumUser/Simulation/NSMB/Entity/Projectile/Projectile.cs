@@ -42,7 +42,7 @@ namespace Quantum {
             FacingRight = right;
 
             // Initial Velocity
-            FPVector2 velocity = playerHoldingUp ? new FPVector2(FP.FromString("3.8822"), FP.FromString("14.4888")) : new FPVector2(FP.FromString("6.25"), FP.FromString("7.5"));
+            FPVector2 velocity = playerHoldingUp ? new FPVector2(FP.FromString("1.9411"), FP.FromString("14.4888")) : new FPVector2(FP.FromString("6.25"), FP.FromString("7.5"));
             Speed = velocity.X;
             
             // Apply
