@@ -890,8 +890,8 @@ namespace Quantum {
                     || (inputs.Down.IsDown && mario->IsStuckInBlock) // allow Mario to crouch while in a block
                         // this disables crouching when Mario is hip dropping or while he's sliding while not in a Blue Shell
                     || (physicsObject->IsTouchingGround && inputs.Down.IsDown && (!mario->IsGroundpounding && !mario->IsSliding || mario->CurrentPowerupState == PowerupState.BlueShell))
-                        // if Mario is not touching the ground, freeze him in the crouch if he's GOing UP (and not in blue shell), if he holds down then Mario remains in crouch, also disables crouch while underwater and not touching ground
-                    || (!physicsObject->IsTouchingGround && (inputs.Down.IsDown || (physicsObject->Velocity.Y > 0 && mario->CurrentPowerupState != PowerupState.BlueShell)) && mario->IsCrouching && !physicsObject->IsUnderwater)
+                        // if Mario is not touching the ground, he stays crouched as long as he holds down, also disables crouch while underwater and not touching ground
+                    || (!physicsObject->IsTouchingGround && inputs.Down.IsDown && mario->IsCrouching && !physicsObject->IsUnderwater)
                 /* || (mario->IsCrouching && ForceCrouchCheck(f, ref filter, physics)) */
                 )
                 && !mario->HeldEntity.IsValid
@@ -989,6 +989,7 @@ namespace Quantum {
             }
 
             if (!mario->IsPropellerFlying && !mario->IsSpinnerFlying && !inputs.AllowGroundpoundWithLeftRight && (inputs.Left.IsDown || inputs.Right.IsDown)) {
+                mario->GroundpoundCooldownFrames = 1;
                 return;
             }
 
@@ -2717,13 +2718,6 @@ namespace Quantum {
                     // Bounce
                     f.Events.MarioPlayerStompedByTeammate(defender);
                 } else {
-                    if (attackerMario->IsPropellerFlying && attackerMario->IsDrilling) {
-                        attackerMario->IsDrilling = false;
-                        attackerMario->DoEntityBounce = true;
-                        if (!attackerMario->IsSpinnerFlying && !attackerMario->IsPropellerFlying) {
-                            attackerMario->ForceJumpTimer = 8;
-                        }
-                    }
                     KnockbackStrength strength = groundpounded ? KnockbackStrength.Groundpound : KnockbackStrength.Normal;
                     bool dealtKnockback = defenderMario->DoKnockback(f, defender, !fromRight, dropStars ? (groundpounded ? 3 : 1) : 0, strength, attacker);
                     if (dealtKnockback || !groundpounded) {
