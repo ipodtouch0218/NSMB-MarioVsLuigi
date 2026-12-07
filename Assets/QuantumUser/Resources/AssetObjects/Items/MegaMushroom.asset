@@ -20,11 +20,11 @@ MonoBehaviour:
     Id:
       Value: 1300211052819551813
   SpawnChance:
-    RawValue: 0
+    RawValue: -131072
   AboveAverageBonus:
     RawValue: 0
   BelowAverageBonus:
-    RawValue: 163840
+    RawValue: 311296
   BlockSpawnSoundEffect: 99
   Flags: 3
   MaxNumberOfItems: 0

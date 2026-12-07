@@ -689,7 +689,7 @@ GameObject:
   - component: {fileID: 3394633559757567154}
   - component: {fileID: 9162482918712384208}
   - component: {fileID: 2338507198885787376}
-  m_Layer: 19
+  m_Layer: 17
   m_Name: Rings
   m_TagString: Untagged
   m_Icon: {fileID: 0}
