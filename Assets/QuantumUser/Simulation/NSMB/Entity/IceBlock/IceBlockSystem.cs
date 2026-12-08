@@ -2,7 +2,8 @@ using Photon.Deterministic;
 
 namespace Quantum {
     public unsafe class IceBlockSystem : SystemMainThreadEntityFilter<IceBlock, IceBlockSystem.Filter>, ISignalOnThrowHoldable, ISignalOnEntityBumped,
-        ISignalOnBeforeInteraction, ISignalOnBobombExplodeEntity, ISignalOnTryLiquidSplash, ISignalOnEntityChangeUnderwaterState, ISignalOnMarioPlayerDied {
+        ISignalOnBeforeInteraction, ISignalOnBobombExplodeEntity, ISignalOnTryLiquidSplash, ISignalOnEntityChangeUnderwaterState, ISignalOnMarioPlayerDied,
+        ISignalOnMarioPlayerBecameInvincible {
 
         public struct Filter {
             public EntityRef Entity;
@@ -315,6 +316,13 @@ namespace Quantum {
 
             if (f.Exists(freezable->FrozenCubeEntity)) {
                 Destroy(f, freezable->FrozenCubeEntity, IceBlockBreakReason.Other, EntityRef.None);
+            }
+        }
+
+        public void OnMarioPlayerBecameInvincible(Frame f, EntityRef entity) {
+            var mario = f.Unsafe.GetPointer<MarioPlayer>(entity);
+            if (f.Unsafe.TryGetPointer(mario->HeldEntity, out IceBlock* iceBlock)) {
+                Destroy(f, mario->HeldEntity, IceBlockBreakReason.InvincibleMario, entity);
             }
         }
         #endregion
