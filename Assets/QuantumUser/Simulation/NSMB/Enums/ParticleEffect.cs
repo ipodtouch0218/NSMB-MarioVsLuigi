@@ -8,5 +8,4 @@ public enum ParticleEffect : byte {
     Break_Iceball = 6,
     Water_Splash_Surface = 7,
     Puff = 8,
-    Break_Boomerang = 9,
 }

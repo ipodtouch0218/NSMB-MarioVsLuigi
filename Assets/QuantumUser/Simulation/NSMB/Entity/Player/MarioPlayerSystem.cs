@@ -2276,21 +2276,11 @@ namespace Quantum {
                         out FPVector2 marioPos, out FPVector2 projectilePos);
                     bool hitFromRight = marioPos.X < projectilePos.X;
 
-                    if (projectile->Combo < 2) {
-                        projectile->Combo = 2;
-                        projectile->Frame = 0;
-                        projectilePhysics->Velocity.X = asset.Speed * (hitFromRight ? 1 : -1);
-                    } else {
-                        projectile->Combo = 0;
-                        projectile->Frame = 0;
-                        projectilePhysics->Velocity.X = asset.Speed * (hitFromRight ? 1 : -1);
-                    }
+                    projectile->FacingRight = hitFromRight;
+                    projectilePhysics->Velocity.X = projectile->Speed * (hitFromRight ? 1 : -1);
 
                     if (mario->IsInShell) {
-                        // Projectile asset's "Bounce" effect
-                        projectile->Speed *= Constants._0_85;
-                        projectilePhysics->Gravity *= Constants._0_85;
-                        projectilePhysics->Velocity.Y = projectile->Speed;
+                        ProjectileSystem.Bounce(f, projectileEntity);
                     } else if (mario->IsCrouchedInShell) {
                         mario->IsGroundpounding = false;
                         marioPhysics->Velocity.X = physicsInfo.WalkMaxVelocity[physicsInfo.StarSpeedStage] * (hitFromRight ? -1 : 1);

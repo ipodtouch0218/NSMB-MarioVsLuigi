@@ -59,6 +59,9 @@ namespace Quantum {
             // Vars
             Owner = owner;
             FacingRight = right;
+            Combo = 0; // There are 4 phases for Boomerang: 0 = going, 1 = pause, 2 = return, 3 = overshoot
+            Frame = 0; // Lifetime counter
+            OvershootFrames = 20; // Length of the next overshoot, halves after every overshoot
 
             // Speed
             Speed = asset.Speed;
@@ -72,11 +75,7 @@ namespace Quantum {
             }
 
             // Physics
-            Combo = 0; // There are 4 phases for Boomerang: 0 = going, 1 = pause, 2 = return, 3 = overshoot.
-            Frame = 0; // Lifetime counter
-            OvershootFrames = 20; // Length of the next overshoot, halves after every overshoot
             transform->Position = spawnpoint;
-            // This is needed for Boomerang to descend equally as fast as ascending
             physicsObject->TerminalVelocity = -asset.Speed;
             physicsObject->Velocity = new(Speed * (FacingRight ? 1 : -1), 0);
         }
@@ -98,6 +97,7 @@ namespace Quantum {
             } else if (Combo == 1) {
                 Speed = asset.Speed * (10 - Frame) / 10;
                 physicsObject->Velocity.Y = FPMath.Clamp(physicsObject->Velocity.Y, -Speed / 2, Speed / 2);
+
                 if (Frame >= 10) {
                     Combo = 2;
                     Frame = 0;
@@ -120,7 +120,7 @@ namespace Quantum {
 
                 physicsObject->Gravity = FPVector2.Zero;
 
-                // Keep going up/down while the owner is above/below, slow down otherwise
+                // Keep going up/down while the owner is above/below, slowdown otherwise
                 if (physicsObject->Velocity.Y != 0) {
                     int direction = physicsObject->Velocity.Y > 0 ? 1 : -1;
                     FP speedY = FPMath.Abs(physicsObject->Velocity.Y);

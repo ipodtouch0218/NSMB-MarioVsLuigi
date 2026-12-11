@@ -39,6 +39,6 @@ MonoBehaviour:
   ProjectileVolleySize: 1
   ProjectileDelayFrames: 0
   ProjectileVolleyFrames: 0
-  DestroyParticleEffect: 9
+  DestroyParticleEffect: 8
   ShootSound: 121
   SfxOverrides: []
