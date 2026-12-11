@@ -333,8 +333,6 @@ MonoBehaviour:
       Value: 0
     IsWaterSolid:
       Value: 0
-    BreakMegaObjects:
-      Value: 0
 --- !u!114 &3977285621181604314
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -596,7 +594,7 @@ GameObject:
   - component: {fileID: 5082207059470328561}
   - component: {fileID: 5202007457111186492}
   - component: {fileID: 2887448907472742947}
-  m_Layer: 19
+  m_Layer: 17
   m_Name: FireTrail
   m_TagString: Untagged
   m_Icon: {fileID: 0}

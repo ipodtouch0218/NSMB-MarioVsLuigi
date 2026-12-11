@@ -2,7 +2,8 @@ using Photon.Deterministic;
 
 namespace Quantum {
     public unsafe class IceBlockSystem : SystemMainThreadEntityFilter<IceBlock, IceBlockSystem.Filter>, ISignalOnThrowHoldable, ISignalOnEntityBumped,
-        ISignalOnBeforeInteraction, ISignalOnBobombExplodeEntity, ISignalOnTryLiquidSplash, ISignalOnEntityChangeUnderwaterState, ISignalOnMarioPlayerDied {
+        ISignalOnBeforeInteraction, ISignalOnBobombExplodeEntity, ISignalOnTryLiquidSplash, ISignalOnEntityChangeUnderwaterState, ISignalOnMarioPlayerDied,
+        ISignalOnMarioPlayerBecameInvincible {
 
         public struct Filter {
             public EntityRef Entity;
@@ -202,7 +203,8 @@ namespace Quantum {
                 bool allowHit = holdable->PreviousHolder != marioEntity && mario->CheckTeamAttack(f, holdable->PreviousHolder, out dropStars);
 
                 if (allowHit) {
-                    bool damaged = mario->DoKnockback(f, marioEntity, contact.Normal.X < 0, dropStars ? 1 : 0, KnockbackStrength.FireballBump, iceBlockEntity);
+                    EntityRef attacker = f.Exists(holdable->PreviousHolder) ? holdable->PreviousHolder : iceBlockEntity;
+                    bool damaged = mario->DoKnockback(f, marioEntity, contact.Normal.X < 0, dropStars ? 1 : 0, KnockbackStrength.FireballBump, attacker);
                     if (damaged) {
                         FPVector2 particlePos = (f.Unsafe.GetPointer<Transform2D>(marioEntity)->Position + f.Unsafe.GetPointer<Transform2D>(iceBlockEntity)->Position) / 2;
                         f.Events.PlayKnockbackEffect(marioEntity, iceBlockEntity, KnockbackStrength.FireballBump, particlePos, true);
@@ -315,6 +317,13 @@ namespace Quantum {
 
             if (f.Exists(freezable->FrozenCubeEntity)) {
                 Destroy(f, freezable->FrozenCubeEntity, IceBlockBreakReason.Other, EntityRef.None);
+            }
+        }
+
+        public void OnMarioPlayerBecameInvincible(Frame f, EntityRef entity) {
+            var mario = f.Unsafe.GetPointer<MarioPlayer>(entity);
+            if (f.Unsafe.TryGetPointer(mario->HeldEntity, out IceBlock* iceBlock)) {
+                Destroy(f, mario->HeldEntity, IceBlockBreakReason.InvincibleMario, entity);
             }
         }
         #endregion
