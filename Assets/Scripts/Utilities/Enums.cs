@@ -32,6 +32,7 @@ namespace NSMB.Utilities {
             [PrefabParticleData("Particle/Puff")] Enemy_Puff,
             [PrefabParticleData("Particle/EnemyHardKick")] Enemy_HardKick,
             [PrefabParticleData("Particle/KillPoof")] Enemy_KillPoof,
+            [PrefabParticleData("Particle/BulletBillShoot")] Enemy_BulletBill_Shoot,
 
             [PrefabParticleData("Particle/WalljumpParticle")] Player_WallJump,
             [PrefabParticleData("Particle/GroundpoundDust")] Player_Groundpound,

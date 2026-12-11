@@ -1489,7 +1489,7 @@ namespace Quantum {
 
             if (!(inputs.PowerupAction.WasPressed
                 || (state == PowerupState.PropellerMushroom && inputs.PropellerPowerupAction.WasPressed && !physicsObject->IsTouchingGround && !mario->IsWallsliding)
-                || ((state == PowerupState.FireFlower || state == PowerupState.IceFlower || state == PowerupState.HammerSuit) && inputs.FireballPowerupAction.WasPressed))) {
+                || ((state == PowerupState.FireFlower || state == PowerupState.IceFlower || state == PowerupState.BoomerangFlower || state == PowerupState.HammerSuit) && inputs.FireballPowerupAction.WasPressed))) {
                 return;
             }
 
@@ -1500,6 +1500,7 @@ namespace Quantum {
 
             switch (mario->CurrentPowerupState) {
             case PowerupState.IceFlower:
+            case PowerupState.BoomerangFlower:
             case PowerupState.FireFlower:
             case PowerupState.HammerSuit: {
 
@@ -1508,15 +1509,25 @@ namespace Quantum {
                     return;
                 }
 
-                byte activeProjectiles = mario->CurrentProjectiles;
-                if (activeProjectiles >= physics.MaxProjecitles) {
+                var powerupAsset = QuantumUtils.FindPowerupAsset(f, mario->CurrentPowerupState);
+                if (powerupAsset == null) {
                     return;
                 }
 
-                if (activeProjectiles < 2) {
-                    // Always allow if < 2
+                var projectileAsset = f.FindAsset(powerupAsset.ProjectileAsset);
+                if (projectileAsset == null) {
+                    return;
+                }
+
+                byte activeProjectiles = mario->CurrentProjectiles;
+                if (activeProjectiles >= projectileAsset.MaxProjectiles) {
+                    return;
+                }
+
+                if (activeProjectiles < projectileAsset.ProjectileVolleySize) {
+                    // Always allow if < less than volley size
                     mario->CurrentVolley = (byte) (activeProjectiles + 1);
-                } else if (mario->CurrentVolley < physics.ProjectileVolleySize) {
+                } else if (mario->CurrentVolley < projectileAsset.ProjectileVolleySize) {
                     // Allow in this volley
                     mario->CurrentVolley++;
                 } else {
@@ -1525,12 +1536,14 @@ namespace Quantum {
                 }
 
                 mario->CurrentProjectiles++;
-                mario->ProjectileDelayFrames = physics.ProjectileDelayFrames;
-                mario->ProjectileVolleyFrames = physics.ProjectileVolleyFrames;
+                mario->ProjectileDelayFrames = projectileAsset.ProjectileDelayFrames;
+                mario->ProjectileVolleyFrames = projectileAsset.ProjectileVolleyFrames;
 
                 Projectile* projectile;
                 if (mario->CurrentPowerupState == PowerupState.HammerSuit) {
                     projectile = ShootHammerProjectile(f, ref filter, physics);
+                } else if (mario->CurrentPowerupState == PowerupState.BoomerangFlower) {
+                    projectile = ShootBoomerangProjectile(f, ref filter, physics);
                 } else {
                     projectile = ShootNormalProjectile(f, ref filter, physics);
                 }
@@ -1612,6 +1625,17 @@ namespace Quantum {
             return projectile;
         }
 
+        private Projectile* ShootBoomerangProjectile(Frame f, ref Filter filter, MarioPlayerPhysicsInfo physics) {
+            var mario = filter.MarioPlayer;
+            var physicsObject = filter.PhysicsObject;
+
+            FPVector2 spawnPos = filter.Transform->Position + new FPVector2(mario->FacingRight ? FP._0_25 : -FP._0_25, FP.FromString("0.55"));
+            EntityRef newEntity = f.Create(f.SimulationConfig.BoomerangPrototype);
+
+            var projectile = f.Unsafe.GetPointer<Projectile>(newEntity);
+            projectile->InitializeBoomerang(f, newEntity, filter.Entity, spawnPos, mario->FacingRight);
+            return projectile;
+        }
 
         private Projectile* ShootNormalProjectile(Frame f, ref Filter filter, MarioPlayerPhysicsInfo physics) {
             var mario = filter.MarioPlayer;
@@ -2167,15 +2191,20 @@ namespace Quantum {
             }
 
             var projectile = f.Unsafe.GetPointer<Projectile>(projectileEntity);
+            var projectilePhysics = f.Unsafe.GetPointer<PhysicsObject>(projectileEntity);
+            var projectileTransform = f.Unsafe.GetPointer<Transform2D>(projectileEntity);
             if (projectile->Owner == marioEntity) {
                 return;
             }
 
             var mario = f.Unsafe.GetPointer<MarioPlayer>(marioEntity);
             var marioPhysics = f.Unsafe.GetPointer<PhysicsObject>(marioEntity);
+            var physicsInfo = f.FindAsset(mario->PhysicsAsset);
+            var marioTransform = f.Unsafe.GetPointer<Transform2D>(marioEntity);
             var projectileAsset = f.FindAsset(projectile->Asset);
 
             bool dropStars = false;
+            var boomerangXShell = projectileAsset.Effect == ProjectileEffectType.Boomerang && !projectileAsset.DoesntEffectBlueShell && (mario->IsInShell || mario->IsCrouchedInShell);
 
             // Mario is "damageable" when he's...
             // not in knockback, not Mega
@@ -2187,7 +2216,8 @@ namespace Quantum {
                 && mario->CurrentPowerupState != PowerupState.MegaMushroom
                 && (mario->IsDamageable(f) || (mario->TryGetCurrentPowerTransition(f, out _) && mario->CurrentPowerupState == PowerupState.MiniMushroom))
                 && !((mario->IsCrouchedInShell || mario->IsInShell) && projectileAsset.DoesntEffectBlueShell)
-                && mario->CheckTeamAttack(f, projectile->Owner, out dropStars);
+                && mario->CheckTeamAttack(f, projectile->Owner, out dropStars)
+                && !boomerangXShell;
 
             if (damageable) {
                 bool didKnockback = false;
@@ -2198,8 +2228,12 @@ namespace Quantum {
                     // this checks if opponent projectile and we're mini, if so do the thing
                     if (dropStars && mario->CurrentPowerupState == PowerupState.MiniMushroom) {
                         mario->Powerdown(f, marioEntity, false, projectileEntity);
-                    } else {
+                    } else if (projectileAsset.Effect != ProjectileEffectType.Boomerang) {
+                        // Facing Right
                         didKnockback = mario->DoKnockback(f, marioEntity, !projectile->FacingRight, dropStars ? 1 : 0, KnockbackStrength.FireballBump, projectile->Owner);
+                    } else {
+                        // Velocity X < 0
+                        didKnockback = mario->DoKnockback(f, marioEntity, projectilePhysics->Velocity.X < 0, dropStars ? 1 : 0, KnockbackStrength.FireballBump, projectile->Owner);
                     }
                     break;
                 case ProjectileEffectType.Freeze:
@@ -2230,7 +2264,27 @@ namespace Quantum {
                 }
             }
 
-            if (damageable || projectileAsset.DestroyOnHit || ((mario->IsCrouchedInShell || mario->IsInShell) && projectileAsset.DoesntEffectBlueShell)) {
+            if (damageable || projectileAsset.DestroyOnHit || ((mario->IsCrouchedInShell || mario->IsInShell) && projectileAsset.DoesntEffectBlueShell) || boomerangXShell) {
+                if (boomerangXShell) {
+                    QuantumUtils.UnwrapWorldLocations(f, marioTransform->Position, projectileTransform->Position,
+                        out FPVector2 marioPos, out FPVector2 projectilePos);
+                    bool hitFromRight = marioPos.X < projectilePos.X;
+
+                    projectile->FacingRight = hitFromRight;
+                    projectilePhysics->Velocity.X = projectile->Speed * (hitFromRight ? 1 : -1);
+
+                    if (mario->IsInShell) {
+                        // Bounce effect
+                        projectile->Speed *= Constants._0_85;
+                        projectilePhysics->Gravity *= Constants._0_85;
+                        projectilePhysics->Velocity.Y = projectile->Speed;
+                    } else if (mario->IsCrouchedInShell) {
+                        mario->IsGroundpounding = false;
+                        marioPhysics->Velocity.X = physicsInfo.WalkMaxVelocity[physicsInfo.StarSpeedStage] * (hitFromRight ? -1 : 1);
+
+                        f.Events.MarioPlayerBlueShellStomped(marioEntity);
+                    }
+                }
                 f.Signals.OnProjectileHitEntity(projectileEntity, marioEntity);
             }
         }

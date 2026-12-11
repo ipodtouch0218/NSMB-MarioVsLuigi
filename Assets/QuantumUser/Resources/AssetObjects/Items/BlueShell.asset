@@ -22,12 +22,14 @@ MonoBehaviour:
   SpawnChance:
     RawValue: 131072
   AboveAverageBonus:
-    RawValue: -49152
-  BelowAverageBonus:
     RawValue: 32768
+  BelowAverageBonus:
+    RawValue: -49152
   BlockSpawnSoundEffect: 69
   Flags: 19
   MaxNumberOfItems: 0
+  CanSpawnAfterSeconds:
+    RawValue: 0
   TranslationKey: coinitem.blueshell
   CameraSpawnOffset:
     X:
@@ -79,4 +81,7 @@ MonoBehaviour:
   ItemPriority: 2
   EnterReserveIfOverridden: 1
   Instant: 0
+  ProjectileAsset:
+    Id:
+      Value: 0
   SfxOverrides: []
