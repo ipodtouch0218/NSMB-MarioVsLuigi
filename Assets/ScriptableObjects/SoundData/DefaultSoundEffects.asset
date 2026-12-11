@@ -751,3 +751,14 @@ MonoBehaviour:
     PlayGlobally: 0
     AudioClips:
     - {fileID: 8300000, guid: 7fc9a814923a54d49af74669b64dd2f3, type: 3}
+  - SoundEffect: 121
+    Mode: 0
+    Priority: 0
+    PlayGlobally: 0
+    AudioClips: []
+  - SoundEffect: 123
+    Mode: 0
+    Priority: 0
+    PlayGlobally: 0
+    AudioClips:
+    - {fileID: 8300000, guid: e2777f8963d54ac45a83c700d8712e31, type: 3}
