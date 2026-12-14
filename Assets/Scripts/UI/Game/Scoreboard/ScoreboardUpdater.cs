@@ -176,7 +176,7 @@ namespace NSMB.UI.Game.Scoreboard {
                 } else {
                     stringBuilder.Append(Settings.Instance.GraphicsColorblind ? team.textSpriteColorblind : team.textSpriteNormal).Append("<sprite name=hudnumber_x>");
                 }
-                stringBuilder.Append(Utils.GetSymbolString(objectiveCount.ToString()));
+                stringBuilder.Append(Utils.GetSymbolString(objectiveCount.ToString(), tint: true));
                 if (Settings.Instance.GeneralCondensedScoreboard) {
                     stringBuilder.Append(" ");
                 }

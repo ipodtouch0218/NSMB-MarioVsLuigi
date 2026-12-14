@@ -160,7 +160,7 @@ namespace NSMB.Entities.Player {
         private GameObject activeRespawnParticle;
 
         private bool previousStarmanEnabled;
-        private PowerupVisuals previousPowerupVisuals;
+        private PowerupVisuals previousPowerupVisuals, previousDisplayPowerupVisuals;
 
         public void OnValidate() {
             this.SetIfNull(ref animator);
@@ -665,7 +665,7 @@ namespace NSMB.Entities.Player {
             }
 
             bool starman = mario->IsStarmanInvincible;
-            if (previousPowerupVisuals != currentPowerupVisuals || previousPowerupVisuals != displayPowerupVisuals || previousStarmanEnabled != starman) {
+            if (previousPowerupVisuals != currentPowerupVisuals || previousDisplayPowerupVisuals != displayPowerupVisuals || previousStarmanEnabled != starman) {
                 foreach (var powerupVisual in powerupVisuals) {
                     powerupVisual.DisableProps();
                     powerupVisual.DisableModel();
@@ -681,7 +681,8 @@ namespace NSMB.Entities.Player {
                 displayPowerupVisuals?.EnableProps();
                 displayPowerupVisuals?.ApplyTextureReplacements(starman);
 
-                previousPowerupVisuals = displayPowerupVisuals;
+                previousPowerupVisuals = currentPowerupVisuals;
+                previousDisplayPowerupVisuals = displayPowerupVisuals;
                 previousStarmanEnabled = starman;
             }
 
@@ -805,19 +806,13 @@ namespace NSMB.Entities.Player {
                         continue;
                     }
 
-                    if (f.Exists(contact.Entity)) {
-                        if (f.Has<Liquid>(contact.Entity) && mario->CurrentPowerupState == PowerupState.MiniMushroom && physicsObject->IsWaterSolid) {
-                            footstepSoundEffect = SoundEffect.Player_Walk_Water;
+                    MvLPhysicsProperties properties = contact.GetPhysicsProperties(f, ViewContext.Stage);
+                    if (properties != null) {
+                        if (properties.FootstepSound != SoundEffect.Player_Walk_Grass) {
+                            footstepSoundEffect = properties.FootstepSound;
                         }
-                    } else {
-                        StageTileInstance tileInstance = ViewContext.Stage.GetTileRelative(f, contact.Tile);
-                        if (f.TryFindAsset(tileInstance.Tile, out StageTile tile)) {
-                            if (tile.FootstepSound != SoundEffect.Player_Walk_Grass) {
-                                footstepSoundEffect = tile.FootstepSound;
-                            }
-                            if (tile.FootstepParticle != ParticleEffect.None) {
-                                footstepParticleEffect = tile.FootstepParticle;
-                            }
+                        if (properties.FootstepParticle != ParticleEffect.None) {
+                            footstepParticleEffect = properties.FootstepParticle;
                         }
                     }
                 }

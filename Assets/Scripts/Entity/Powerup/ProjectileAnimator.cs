@@ -88,11 +88,17 @@ namespace NSMB.Entities.CoinItems {
             foreach (var playerElement in PlayerElements.AllPlayerElements) {
                 if (playerElement.IsOurCamera(camera)) {
                     // This camera.
-                    if (!PredictedFrame.Unsafe.TryGetPointer(playerElement.Entity, out MarioPlayer* cameraMario)) {
+                    if (owner == playerElement.Entity) {
+                        return true;
+                    }
+
+                    // If this fireball can damage us, we are NOT on the same team.
+                    if (ownerMario->CheckTeamAttack(PredictedFrame, playerElement.Entity, out bool dropObjectives)
+                        && dropObjectives) {
                         return false;
                     }
 
-                    return cameraMario->GetTeam(PredictedFrame) == ownerMario->GetTeam(PredictedFrame);
+                    return true;
                 }
             }
             return false;

@@ -189,7 +189,7 @@ namespace NSMB.UI.MainMenu.Submenus.Replays {
 
                 if (!string.IsNullOrEmpty(ReplayFile.FilePath) && File.Exists(ReplayFile.FilePath)) {
                     // File exists on the hard drive, just copy to the destination.
-                    File.Copy(ReplayFile.FilePath, file);
+                    File.Copy(ReplayFile.FilePath, file, true);
                 } else if (ReplayFile.Header.IsCompatible && ReplayFile.LoadAllIfNeeded() == ReplayParseResult.Success) {
                     // Write using export stream
                     using FileStream stream = new(file, FileMode.OpenOrCreate);

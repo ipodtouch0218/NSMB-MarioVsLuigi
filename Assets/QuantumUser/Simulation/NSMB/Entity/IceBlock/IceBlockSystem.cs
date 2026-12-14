@@ -2,7 +2,8 @@ using Photon.Deterministic;
 
 namespace Quantum {
     public unsafe class IceBlockSystem : SystemMainThreadEntityFilter<IceBlock, IceBlockSystem.Filter>, ISignalOnThrowHoldable, ISignalOnEntityBumped,
-        ISignalOnBeforeInteraction, ISignalOnBobombExplodeEntity, ISignalOnTryLiquidSplash, ISignalOnEntityChangeUnderwaterState, ISignalOnMarioPlayerDied {
+        ISignalOnBeforeInteraction, ISignalOnBobombExplodeEntity, ISignalOnTryLiquidSplash, ISignalOnEntityChangeUnderwaterState, ISignalOnMarioPlayerDied,
+        ISignalOnMarioPlayerBecameInvincible {
 
         public struct Filter {
             public EntityRef Entity;
@@ -16,6 +17,19 @@ namespace Quantum {
         public override void OnInit(Frame f) {
             f.Context.Interactions.Register<MarioPlayer, IceBlock>(f, OnIceBlockMarioInteraction);
             f.Context.Interactions.Register<Coin, IceBlock>(f, OnIceBlockCoinInteraction);
+            f.Context.RegisterPreContactCallback(f, OnPreContactCallback);
+        }
+
+        private void OnPreContactCallback(Frame f, VersusStageData stage, EntityRef entity, PhysicsContact contact, ref bool keepContacts) {
+            if (f.Has<IceBlock>(entity)
+                && f.Has<IceBlock>(contact.Entity)
+                && f.Unsafe.TryGetPointer(contact.Entity, out Holdable* holdable)
+                && f.Exists(holdable->Holder)
+                && FPVector2.Dot(contact.Normal, FPVector2.Up) < Constants.PhysicsGroundMaxAngleCos) {
+
+                Destroy(f, contact.Entity, IceBlockBreakReason.HitWall, holdable->Holder);
+                keepContacts = false;
+            }
         }
 
         public override void Update(Frame f, ref Filter filter, VersusStageData stage) {
@@ -71,7 +85,7 @@ namespace Quantum {
                     physicsObject->Velocity.X *= Constants._0_85;
                     physicsObject->Velocity.Y = FPMath.Max(-FP._0_50, physicsObject->Velocity.Y);
                 } else {
-                    FP newVelocity = physicsObject->Velocity.Y;
+                    FP newVelocity = physicsObject->IsTouchingGround ? 0 : physicsObject->Velocity.Y;
                     if (newVelocity < 0) {
                         newVelocity *= Constants._0_90;
                     }
@@ -80,6 +94,12 @@ namespace Quantum {
 
                     physicsObject->Velocity.X *= Constants._0_85;
                     physicsObject->Velocity.Y = newVelocity;
+
+                    if (newVelocity >= 0) {
+                        // Stops ground snap from preventing floating
+                        physicsObject->WasTouchingGround = false;
+                        physicsObject->IsTouchingGround = false;
+                    }
                 }
             }
 
@@ -183,7 +203,8 @@ namespace Quantum {
                 bool allowHit = holdable->PreviousHolder != marioEntity && mario->CheckTeamAttack(f, holdable->PreviousHolder, out dropStars);
 
                 if (allowHit) {
-                    bool damaged = mario->DoKnockback(f, marioEntity, contact.Normal.X < 0, dropStars ? 1 : 0, KnockbackStrength.FireballBump, iceBlockEntity);
+                    EntityRef attacker = f.Exists(holdable->PreviousHolder) ? holdable->PreviousHolder : iceBlockEntity;
+                    bool damaged = mario->DoKnockback(f, marioEntity, contact.Normal.X < 0, dropStars ? 1 : 0, KnockbackStrength.FireballBump, attacker);
                     if (damaged) {
                         FPVector2 particlePos = (f.Unsafe.GetPointer<Transform2D>(marioEntity)->Position + f.Unsafe.GetPointer<Transform2D>(iceBlockEntity)->Position) / 2;
                         f.Events.PlayKnockbackEffect(marioEntity, iceBlockEntity, KnockbackStrength.FireballBump, particlePos, true);
@@ -296,6 +317,13 @@ namespace Quantum {
 
             if (f.Exists(freezable->FrozenCubeEntity)) {
                 Destroy(f, freezable->FrozenCubeEntity, IceBlockBreakReason.Other, EntityRef.None);
+            }
+        }
+
+        public void OnMarioPlayerBecameInvincible(Frame f, EntityRef entity) {
+            var mario = f.Unsafe.GetPointer<MarioPlayer>(entity);
+            if (f.Unsafe.TryGetPointer(mario->HeldEntity, out IceBlock* iceBlock)) {
+                Destroy(f, mario->HeldEntity, IceBlockBreakReason.InvincibleMario, entity);
             }
         }
         #endregion

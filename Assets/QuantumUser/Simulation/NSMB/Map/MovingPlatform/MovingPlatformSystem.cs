@@ -83,6 +83,8 @@ namespace Quantum {
                 return;
             }
 
+            UnityEngine.Debug.Log(filter.Transform->Position.X + " ==? " + physicsSystemFilter.Transform->Position.X);
+
             bool movingAway = FPVector2.Dot(physicsObject->Velocity, platformVelocity) > platformVelocity.Magnitude;
             if (shape->Type == Shape2DType.Edge) {
                 // Semisolid logic

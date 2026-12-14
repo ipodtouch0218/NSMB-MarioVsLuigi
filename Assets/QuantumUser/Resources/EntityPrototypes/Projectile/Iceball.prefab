@@ -333,8 +333,6 @@ MonoBehaviour:
       Value: 0
     IsWaterSolid:
       Value: 0
-    BreakMegaObjects:
-      Value: 0
 --- !u!114 &3977285621181604314
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -597,7 +595,7 @@ GameObject:
   - component: {fileID: 2963240724454673592}
   - component: {fileID: 8753930268045016890}
   - component: {fileID: 6505870195547170246}
-  m_Layer: 19
+  m_Layer: 17
   m_Name: IceTrail
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -5490,7 +5488,7 @@ PrefabInstance:
     - target: {fileID: 6203692344828610460, guid: 34b8762c3868b5d43b40a69badde238a,
         type: 3}
       propertyPath: m_Layer
-      value: 19
+      value: 17
       objectReference: {fileID: 0}
     - target: {fileID: 6441094937726390934, guid: 34b8762c3868b5d43b40a69badde238a,
         type: 3}

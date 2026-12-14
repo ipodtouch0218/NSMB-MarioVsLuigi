@@ -133,10 +133,7 @@ namespace Quantum {
                 || mario->IsWalkingOnWater(f, filter.Entity)) {
                 // Disgusting.
 
-                if (mario->TauntFrames > 0) {
-                    f.Events.MarioPlayerTauntCancelled(filter.Entity);
-                }
-                mario->TauntFrames = 0;
+                mario->TryCancelTaunt(f, filter.Entity);
                 return false;
             }
             
@@ -431,10 +428,13 @@ namespace Quantum {
             if (!physicsObject->WasTouchingGround && physicsObject->IsTouchingGround) {
                 // Landed Frame
                 mario->LandedFrame = f.Number;
-                if (mario->JumpState == JumpState.TripleJump && (!inputs.Left.IsDown && !inputs.Right.IsDown)) {
-                    physicsObject->Velocity.X = 0;
+                if (mario->JumpState == JumpState.TripleJump) {
+                    if (!inputs.Left.IsDown && !inputs.Right.IsDown) {
+                        physicsObject->Velocity.X = 0;
+                    }
+                    mario->JumpState = JumpState.None;
                 }
-                if (mario->PreviousJumpState != JumpState.None && mario->PreviousJumpState == mario->JumpState) {
+                if (mario->PreviousJumpState > JumpState.SingleJump && mario->PreviousJumpState == mario->JumpState) {
                     mario->JumpState = JumpState.None;
                 }
                 if (FPMath.Abs(physicsObject->Velocity.X) < FP._0_05 && !wasGroundpoundActive) {
@@ -698,9 +698,9 @@ namespace Quantum {
             } else if (mario->WallslideRight) {
                 currentWallDirection = FPVector2.Right;
             } else if (inputs.Left.IsDown ^ inputs.Right.IsDown) {
-                if (inputs.Left.IsDown) {
+                if (inputs.Left.IsDown && physicsObject->IsTouchingLeftWall) {
                     currentWallDirection = FPVector2.Left;
-                } else if (inputs.Right.IsDown) {
+                } else if (inputs.Right.IsDown && physicsObject->IsTouchingRightWall) {
                     currentWallDirection = FPVector2.Right;
                 } else {
                     return;
@@ -720,29 +720,41 @@ namespace Quantum {
                 return;
             }
 
-            if (mario->IsWallsliding) {
-                // Walljump check
-                physicsObject->Velocity.X = FPMath.Clamp(physicsObject->Velocity.X, -FP._0_25, FP._0_25);
-                mario->FacingRight = mario->WallslideLeft;
+            bool canWallslide = !mario->IsInShell && !mario->IsGroundpounding && !physicsObject->IsTouchingGround 
+                && !f.Exists(mario->HeldEntity) && mario->CurrentPowerupState != PowerupState.MegaMushroom && !mario->IsSpinnerFlying 
+                && !mario->IsDrilling && !mario->IsCrouching && !mario->IsSliding && !mario->IsInKnockback && mario->PropellerLaunchFrames == 0;
+
+            if (mario->IsWallsliding || (canWallslide && (physicsObject->IsTouchingLeftWall || physicsObject->IsTouchingRightWall))) {
                 if (mario->JumpBufferFrames > 0 && mario->WalljumpFrames == 0 /* && !BounceJump */) {
+                    bool faceRight = (currentWallDirection == FPVector2.Left);
                     // Perform walljump
-                    physicsObject->Velocity = new(physics.WalljumpHorizontalVelocity * (mario->WallslideLeft ? 1 : -1), mario->CurrentPowerupState == PowerupState.MiniMushroom ? physics.WalljumpMiniVerticalVelocity : physics.WalljumpVerticalVelocity);
+                    physicsObject->Velocity = new(physics.WalljumpHorizontalVelocity * (faceRight ? 1 : -1), mario->CurrentPowerupState == PowerupState.MiniMushroom ? physics.WalljumpMiniVerticalVelocity : physics.WalljumpVerticalVelocity);
                     mario->JumpState = JumpState.SingleJump;
                     physicsObject->IsTouchingGround = false;
                     mario->DoEntityBounce = false;
                     // timeSinceLastBumpSound = 0;
 
-                    f.Events.MarioPlayerWalljumped(filter.Entity, filter.Transform->Position, mario->WallslideRight, filter.PhysicsCollider->Shape.Box.Extents);
+                    f.Events.MarioPlayerWalljumped(filter.Entity, filter.Transform->Position, !faceRight, filter.PhysicsCollider->Shape.Box.Extents);
                     mario->WalljumpFrames = 16;
                     mario->WallslideRight = false;
                     mario->WallslideLeft = false;
                     mario->WallslideEndFrames = 0;
                     mario->JumpBufferFrames = 0;
+                    mario->FacingRight = faceRight;
+                    mario->IsPropellerFlying = false;
                 }
+            }
+
+            if (mario->IsWallsliding) {
+                mario->FacingRight = mario->WallslideLeft;
+
             } else if (physicsObject->IsTouchingLeftWall || physicsObject->IsTouchingRightWall) {
                 // Walljump starting check
-                bool canWallslide = !mario->IsInShell && physicsObject->Velocity.Y < -FP._0_10 && !mario->IsGroundpounding && !physicsObject->IsTouchingGround && !mario->HeldEntity.IsValid && mario->CurrentPowerupState != PowerupState.MegaMushroom && !mario->IsSpinnerFlying && !mario->IsDrilling && !mario->IsCrouching && !mario->IsSliding && !mario->IsInKnockback && mario->PropellerLaunchFrames == 0;
                 if (!canWallslide) {
+                    return;
+                }
+
+                if (physicsObject->Velocity.Y > -FP._0_10) {
                     return;
                 }
 
@@ -1734,7 +1746,6 @@ namespace Quantum {
                 return;
             }
 
-            /*
             if (mario->IsSliding && mario->CurrentPowerupState == PowerupState.MiniMushroom && physicsObject->IsTouchingGround) {
                 var contacts = f.ResolveList(physicsObject->Contacts);
                 foreach (var contact in contacts) {
@@ -1744,7 +1755,6 @@ namespace Quantum {
                     }
                 }
             }
-            */
 
             if (physicsObject->IsTouchingGround && validFloorAngle) {
                 // Slide down slopes
@@ -1940,7 +1950,7 @@ namespace Quantum {
             mario->IsPropellerFlying = false;
             mario->IsDrilling = false;
             mario->IsSpinnerFlying = false;
-            mario->TauntFrames = 0;
+            mario->TryCancelTaunt(f, filter.Entity);
             physicsObject->IsTouchingGround = false;
             physicsObject->Gravity = FPVector2.Zero;
             physicsObject->Velocity = FPVector2.Right * 2;
@@ -2869,61 +2879,81 @@ namespace Quantum {
                 QuantumUtils.UnwrapWorldLocations(f, marioTransform->Position, attackerTransform->Position, out FPVector2 ourPos, out FPVector2 theirPos);
                 hitFromRight = ourPos.X < theirPos.X;
             }
-            
-            bool damaged = false;
-            KnockbackStrength strength = KnockbackStrength.Normal;
-            switch (breakReason) {
-            case IceBlockBreakReason.HitWall:
-            case IceBlockBreakReason.Other:
-                // Weak knockback, i-frames.
-                strength = KnockbackStrength.FireballBump;
-                damaged = mario->DoKnockback(f, entity, hitFromRight, 1, strength, attacker);
-                mario->DamageInvincibilityFrames = Constants.DamageInvincibilityFrames;
-                break;
 
-            case IceBlockBreakReason.BlockBump:
-                // Soft knockback, no i-frames.
-                strength = KnockbackStrength.Normal;
-                damaged = mario->DoKnockback(f, entity, hitFromRight, 1, strength, attacker);
-                break;
-
-            case IceBlockBreakReason.Groundpounded:
-                // Hard knockback, i-frames.
-                strength = KnockbackStrength.Groundpound;
-                damaged = mario->DoKnockback(f, entity, hitFromRight, 2, strength, attacker);
-                mario->DamageInvincibilityFrames = Constants.DamageInvincibilityFrames;
-                break;
-
-            case IceBlockBreakReason.Shell:
-            case IceBlockBreakReason.Explosion:
-            case IceBlockBreakReason.InvincibleMario:
-                // Damage, i-frames.
-                strength = KnockbackStrength.Groundpound;
-                if (mario->Powerdown(f, entity, false, attacker)) {
-                    mario->DoKnockback(f, entity, hitFromRight, 0, KnockbackStrength.FireballBump, attacker);
+            if (f.Unsafe.TryGetPointer(attacker, out Holdable* holdable)) {
+                if (f.Exists(holdable->Holder)) {
+                    attacker = holdable->Holder;
+                } else if (f.Exists(holdable->PreviousHolder)) {
+                    attacker = holdable->PreviousHolder;
                 }
-                damaged = false; // No "bump" effect.
-                mario->DamageInvincibilityFrames = Constants.DamageInvincibilityFrames;
-                break;
-
-            case IceBlockBreakReason.Timer:
-                // Knockback holder, if we can, and i-frames.
-                var iceBlockHoldable = f.Unsafe.GetPointer<Holdable>(brokenIceBlock);
-                if (f.Has<MarioPlayer>(iceBlockHoldable->Holder)) {
-                    OnMarioMarioInteraction(f, entity, iceBlockHoldable->Holder);
-                }
-                mario->DamageInvincibilityFrames = Constants.DamageInvincibilityFrames;
-                break;
-
-            default:
-                Log.DebugWarn($"Unhandled IceBlockBreakReason {breakReason} in {nameof(OnIceBlockBroken)}! Defaulting to {IceBlockBreakReason.Other}");
-                goto case IceBlockBreakReason.Other;
             }
 
-            if (damaged) {
-                FPVector2 particlePos = f.Unsafe.GetPointer<Transform2D>(brokenIceBlock)->Position;
-                particlePos.Y += iceBlock->Size.Y / 2;
-                f.Events.PlayKnockbackEffect(entity, brokenIceBlock, strength, particlePos, true);
+            if (mario->CheckTeamAttack(f, attacker, out bool dropObjectives)) {
+                bool damaged = false;
+                var hitTransform = f.Unsafe.GetPointer<Transform2D>(entity);
+                KnockbackStrength strength = KnockbackStrength.Normal;
+
+                switch (breakReason) {
+                case IceBlockBreakReason.HitWall:
+                case IceBlockBreakReason.Other:
+                    strength = KnockbackStrength.FireballBump;
+                    damaged = mario->DoKnockback(f, entity, hitFromRight, dropObjectives ? 1 : 0, strength, attacker);
+                    // No floor below:
+                    if (!PhysicsObjectSystem.Raycast(f, null, hitTransform->Position, FPVector2.Down, 8, out _)) {
+                        // Shortened knockback and bounce.
+                        physicsObject->Velocity.Y = Constants._6_00;
+                        mario->DamageInvincibilityFrames = Constants.DamageInvincibilityFrames;
+                        mario->KnockbackTick -= 15;
+                    } else {
+                        // Normal hitstun duration
+                        mario->DamageInvincibilityFrames = Constants.DamageInvincibilityFrames;
+                    }
+                    break;
+
+                case IceBlockBreakReason.BlockBump:
+                    // Soft knockback, no i-frames.
+                    strength = KnockbackStrength.Normal;
+                    damaged = mario->DoKnockback(f, entity, hitFromRight, dropObjectives ? 1 : 0, strength, attacker);
+                    break;
+
+                case IceBlockBreakReason.Groundpounded:
+                    // Hard knockback, i-frames.
+                    strength = KnockbackStrength.Groundpound;
+                    damaged = mario->DoKnockback(f, entity, hitFromRight, dropObjectives ? 2 : 0, strength, attacker);
+                    mario->DamageInvincibilityFrames = Constants.DamageInvincibilityFrames;
+                    break;
+
+                case IceBlockBreakReason.Shell:
+                case IceBlockBreakReason.Explosion:
+                case IceBlockBreakReason.InvincibleMario:
+                    // Damage, i-frames.
+                    strength = KnockbackStrength.Groundpound;
+                    if (!dropObjectives || mario->Powerdown(f, entity, false, attacker)) {
+                        mario->DoKnockback(f, entity, hitFromRight, 0, KnockbackStrength.FireballBump, attacker);
+                    }
+                    damaged = false; // No "bump" effect.
+                    mario->DamageInvincibilityFrames = Constants.DamageInvincibilityFrames;
+                    break;
+
+                case IceBlockBreakReason.Timer:
+                    // Knockback holder, if we can, and i-frames.
+                    var iceBlockHoldable = f.Unsafe.GetPointer<Holdable>(brokenIceBlock);
+                    if (f.Has<MarioPlayer>(iceBlockHoldable->Holder)) {
+                        OnMarioMarioInteraction(f, entity, iceBlockHoldable->Holder);
+                    }
+                    mario->DamageInvincibilityFrames = Constants.DamageInvincibilityFrames;
+                    break;
+
+                default:
+                    Log.DebugWarn($"Unhandled IceBlockBreakReason {breakReason} in {nameof(OnIceBlockBroken)}! Defaulting to {IceBlockBreakReason.Other}");
+                    goto case IceBlockBreakReason.Other;
+                }
+
+                if (damaged) {
+                    FPVector2 particlePos = f.Unsafe.GetPointer<Transform2D>(brokenIceBlock)->Position;
+                    particlePos.Y += iceBlock->Size.Y / 2;
+                    f.Events.PlayKnockbackEffect(entity, brokenIceBlock, strength, particlePos, true);
+                }
             }
         }
 
@@ -2992,7 +3022,7 @@ namespace Quantum {
             mario->IsGroundpounding = false;
             mario->IsGroundpoundActive = false;
             mario->IsSliding = false;
-            mario->TauntFrames = 0;
+            mario->TryCancelTaunt(f, entity);
 
             if (f.Unsafe.TryGetPointer(mario->HeldEntity, out Holdable* holdable)) {
                 holdable->DropWithoutThrowing(f, mario->HeldEntity);

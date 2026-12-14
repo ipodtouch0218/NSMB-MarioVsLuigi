@@ -186,8 +186,11 @@ namespace Quantum {
                     }
                 }
 
-                effectiveVelocity -= physicsObject->ParentVelocity;
-                physicsObject->Velocity = effectiveVelocity;
+                FPVector2 newVelocity = effectiveVelocity;
+                newVelocity.X /= velocityModifier.X;
+                newVelocity.Y /= velocityModifier.Y;
+                newVelocity -= physicsObject->ParentVelocity;
+                physicsObject->Velocity = newVelocity;
 
                 HandleCeilingCrushers(f, ref filter, contacts);
 
@@ -806,13 +809,11 @@ namespace Quantum {
                         physicsObject->FloorAngle = angle;
                     }
 
-                    if (!f.Exists(contact.Entity)
-                        && f.TryFindAsset(stage.GetTileRelative(f, contact.Tile).Tile, out StageTile tile)) {
-
-                        physicsObject->IsOnSlideableGround |= tile.IsSlideableGround;
-                        physicsObject->IsOnSlipperyGround |= tile.IsSlipperyGround;
+                    MvLPhysicsProperties properties = contact.GetPhysicsProperties(f, stage);
+                    if (properties != null) {
+                        physicsObject->IsOnSlideableGround |= properties.IsSlideableGround;
+                        physicsObject->IsOnSlipperyGround |= properties.IsSlipperyGround;
                     }
-
                 } else if (verticalDot < -Constants.PhysicsGroundMaxAngleCos) {
                     physicsObject->IsTouchingCeiling = true;
                 }
