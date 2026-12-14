@@ -65,7 +65,6 @@ namespace Quantum {
 
             // Speed
             Speed = asset.Speed;
-            physicsObject->Gravity = asset.Gravity;
             if (asset.InheritShooterVelocity
                 && f.Unsafe.TryGetPointer(owner, out PhysicsObject* ownerPhysicsObject)
                 // Moving in same direction
@@ -95,7 +94,7 @@ namespace Quantum {
                     Frame = 0;
                 }
             } else if (Combo == 1) {
-                // Slow down
+                // Slow down for 10 frames
                 Speed = asset.Speed * (10 - Frame) / 10;
                 physicsObject->Velocity.Y = FPMath.Clamp(physicsObject->Velocity.Y, -Speed / 2, Speed / 2);
 
@@ -104,11 +103,13 @@ namespace Quantum {
                     Frame = 0;
                 }
             } else {
-                Speed = Combo == 3 || Frame >= 10 ? asset.Speed : asset.Speed * Frame / 10;
+                // Speed up for 10 frames, or full speed during overshoot
+                Speed = (Combo == 3 || Frame >= 10)
+                    ? asset.Speed
+                    : asset.Speed * Frame / 10;
 
-                if (!f.Unsafe.TryGetPointer(thisEntity, out Transform2D* transform) || !f.Unsafe.TryGetPointer(thisEntity, out PhysicsCollider2D* collider)) {
-                    return;
-                }
+                var transform = f.Unsafe.GetPointer<Transform2D>(thisEntity);
+                var collider = f.Unsafe.GetPointer<PhysicsCollider2D>(thisEntity);
 
                 // Touching the owner despawns it
                 var hits = f.Physics2D.OverlapShape(transform->Position, 0, collider->Shape, f.Context.PlayerOnlyMask);
@@ -119,25 +120,38 @@ namespace Quantum {
                     }
                 }
 
-                physicsObject->Gravity = FPVector2.Zero;
+                // GRAB the owner
+                f.Unsafe.TryGetPointer(Owner, out Transform2D* ownerTransform);
+                f.Unsafe.TryGetPointer(Owner, out PhysicsCollider2D* ownerCollider);
+                bool hasOwner = ownerTransform != null && ownerCollider != null;
+                // He exists so let's CompareHeight (Did you see what i did there? :D)
+                int ownerHeight = hasOwner ? CompareHeight(transform, collider, ownerTransform, ownerCollider) : 0;
+
+                if (Frame == 1) {
+                    // Move up/down at a wide diagonal if the owner was detected above/below. Move straight otherwise
+                    physicsObject->Velocity.Y = Speed / 2 * ownerHeight;
+                }
 
                 // Keep moving up/down while the owner is above/below, slow down otherwise
                 if (physicsObject->Velocity.Y != 0) {
                     int direction = physicsObject->Velocity.Y > 0 ? 1 : -1;
                     FP speedY = FPMath.Abs(physicsObject->Velocity.Y);
 
-                    if (CheckOwnerHeight(f, thisEntity) == direction) {
+                    if (ownerHeight == direction) {
+                        // Ease in
                         speedY = FPMath.Min(speedY + asset.Speed / 20, Speed / 2);
                     } else {
-                        speedY = FPMath.Max(speedY - asset.Speed / 40, 0);
+                        // Owner changed heights: slow down vertically for 25 frames until 0
+                        speedY = FPMath.Max(speedY - asset.Speed / 50, 0);
                     }
                     physicsObject->Velocity.Y = speedY * direction;
                 }
 
+                // Overshoot phase
                 if (Combo == 3) {
-                    // Fly past the owner, then hover in place
+                    // Fly past the owner, then go back to pause phase (1)
                     if (Frame >= OvershootFrames) {
-                        // Half after every overshoot
+                        // Halves after every overshoot
                         OvershootFrames /= 2;
                         Combo = 1;
                         Frame = 0;
@@ -145,11 +159,7 @@ namespace Quantum {
                     return;
                 }
 
-                if (Frame == 1) {
-                    physicsObject->Velocity.Y = Speed / 2 * CheckOwnerHeight(f, thisEntity);
-                }
-
-                if (f.Unsafe.TryGetPointer(Owner, out Transform2D* ownerTransform) && f.Unsafe.TryGetPointer(Owner, out PhysicsCollider2D* ownerCollider)) {
+                if (hasOwner) {
                     FPVector2 ownerCenter = ownerTransform->Position + ownerCollider->Shape.Centroid + new FPVector2(0, ownerCollider->Shape.Box.Extents.Y / 2);
                     QuantumUtils.UnwrapWorldLocations(stage, transform->Position, ownerCenter, out _, out FPVector2 closestOwner);
                     FP distanceX = closestOwner.X - transform->Position.X;
@@ -165,26 +175,21 @@ namespace Quantum {
                         // Reached the owner's X, overshoot
                         Combo = 3;
                         Frame = 0;
-                        physicsObject->Velocity.Y = Speed / 2 * CheckOwnerHeight(f, thisEntity);
+                        physicsObject->Velocity.Y = Speed / 2 * ownerHeight;
                     }
                 }
-
                 physicsObject->Velocity.X = Speed * (FacingRight ? 1 : -1);
             }
         }
 
-        // 1 = owner above, -1 = below, 0 = same height
-        private int CheckOwnerHeight(Frame f, EntityRef thisEntity) {
-            if (!f.Unsafe.TryGetPointer(thisEntity, out Transform2D* transform)
-                || !f.Unsafe.TryGetPointer(thisEntity, out PhysicsCollider2D* collider)
-                || !f.Unsafe.TryGetPointer(Owner, out Transform2D* ownerTransform)
-                || !f.Unsafe.TryGetPointer(Owner, out PhysicsCollider2D* ownerCollider)) {
-                return 0;
-            }
+        private static int CompareHeight(Transform2D* transform, PhysicsCollider2D* collider,
+            Transform2D* ownerTransform, PhysicsCollider2D* ownerCollider) {
 
+            // Hitboxes don't overlap vertically
             FP diff = (ownerTransform->Position.Y + ownerCollider->Shape.Centroid.Y) - (transform->Position.Y + collider->Shape.Centroid.Y);
             FP threshold = ownerCollider->Shape.Box.Extents.Y + collider->Shape.Box.Extents.Y;
 
+            // -1 = owner below, 0 = same height and 1 = owner above
             if (diff > threshold) {
                 return 1;
             } else if (diff < -threshold) {

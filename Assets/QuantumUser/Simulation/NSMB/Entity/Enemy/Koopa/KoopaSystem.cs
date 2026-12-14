@@ -418,7 +418,7 @@ namespace Quantum {
             var holdable = f.Unsafe.GetPointer<Holdable>(koopaEntity);
 
             var projectile = f.Unsafe.GetPointer<Projectile>(projectileEntity);
-            var projectileAsset = f.FindAsset(f.Unsafe.GetPointer<Projectile>(projectileEntity)->Asset);
+            var projectileAsset = f.FindAsset(projectile->Asset);
             var projectileTransform = f.Unsafe.GetPointer<Transform2D>(projectileEntity);
 
             switch (projectileAsset.Effect) {

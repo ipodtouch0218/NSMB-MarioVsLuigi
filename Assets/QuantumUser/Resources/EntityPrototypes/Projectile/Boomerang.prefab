@@ -92,9 +92,9 @@ MonoBehaviour:
         RawValue: 0
       BoxExtents:
         X:
-          RawValue: 16384
+          RawValue: 17531
         Y:
-          RawValue: 6554
+          RawValue: 8192
       PositionOffset:
         X:
           RawValue: 1966

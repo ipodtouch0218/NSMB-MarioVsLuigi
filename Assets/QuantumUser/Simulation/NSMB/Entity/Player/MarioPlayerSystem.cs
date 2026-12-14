@@ -2272,7 +2272,11 @@ namespace Quantum {
                     bool hitFromRight = marioPos.X < projectilePos.X;
 
                     projectile->FacingRight = hitFromRight;
-                    projectilePhysics->Velocity.X = projectile->Speed * (hitFromRight ? 1 : -1);
+                    projectile->Combo = 0;
+                    projectile->Frame = 10;
+                    projectile->OvershootFrames = 20;
+                    projectile->Speed = projectileAsset.Speed;
+                    projectilePhysics->Velocity = new FPVector2(projectile->Speed * (hitFromRight ? 1 : -1), 0);
 
                     if (mario->IsInShell) {
                         // Bounce effect
@@ -2284,6 +2288,7 @@ namespace Quantum {
                         marioPhysics->Velocity.X = physicsInfo.WalkMaxVelocity[physicsInfo.StarSpeedStage] * (hitFromRight ? -1 : 1);
 
                         f.Events.MarioPlayerBlueShellStomped(marioEntity);
+                        f.Events.PlayBumpSound(marioEntity);
                     }
                 }
                 f.Signals.OnProjectileHitEntity(projectileEntity, marioEntity);

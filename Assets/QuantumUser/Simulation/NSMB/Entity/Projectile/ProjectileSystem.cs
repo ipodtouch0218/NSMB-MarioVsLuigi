@@ -31,6 +31,7 @@ namespace Quantum {
             if (projectile->Lifetime > 0 && QuantumUtils.Decrement(ref projectile->Lifetime)) {
                 // Despawn via timer
                 Destroy(f, filter.Entity, asset.DestroyParticleEffect);
+                return;
             }
 
             var physicsObject = filter.PhysicsObject;
@@ -48,7 +49,7 @@ namespace Quantum {
                             for (int i = 0; i < count; i++) {
                                 var pos = tiles[i].Position;
                                 var instance = tiles[i].Tile;
-                                if (f.FindAsset(instance.Tile) is IInteractableTile interactable && interactable.Interact(f, filter.Entity, InteractionDirection.Left, pos, instance, out _)) {
+                                if (f.FindAsset(instance.Tile) is IInteractableTile interactable && interactable.Interact(f, filter.Entity, projectile->FacingRight ? InteractionDirection.Right : InteractionDirection.Left, pos, instance, out _)) {
                                     brokeTile = true;
                                 }
                             }
@@ -92,6 +93,10 @@ namespace Quantum {
 
                     // Destroy tiles
                     if (asset.BreakBreakableTiles && TryBreakTiles(f, filter.Entity, physicsObject, stage)) {
+                        if (asset.Effect == ProjectileEffectType.Boomerang) {
+                            // Bottom/top break bug
+                            physicsObject->Velocity.Y = physicsObject->PreviousFrameVelocity.Y;
+                        }
                         return;
                     }
 
@@ -181,6 +186,10 @@ namespace Quantum {
         }
 
         public static void Destroy(Frame f, EntityRef entity, ParticleEffect particle) {
+            if (f.DestroyPending(entity)) {
+                return;
+            }
+
             var transform = f.Unsafe.GetPointer<Transform2D>(entity);
             f.Events.ProjectileDestroyed(entity, particle, transform->Position);
             f.Destroy(entity);

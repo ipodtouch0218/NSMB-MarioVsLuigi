@@ -19,7 +19,7 @@ MonoBehaviour:
   Effect: 3
   Bounce: 0
   Speed:
-    RawValue: 753664
+    RawValue: 720896
   BounceStrength:
     RawValue: 0
   Gravity:
