@@ -434,15 +434,13 @@ namespace Quantum {
 
                     if (koopa->IsInShell && !f.Exists(holdable->Holder)) {
                         // KOOPA LAUNCHER
-                        enemy->ChangeFacingRight(f, koopaEntity, ourPos.X < theirPos.X);
+                        enemy->ChangeFacingRight(f, koopaEntity, ourPos.X > theirPos.X);
                         enemy->IgnoreOffscreen = true;
-                        koopa->EnterShell(f, koopaEntity, projectile->Owner, false, true);
                         koopa->Kick(f, koopaEntity, projectile->Owner, 3);
                         koopaPhysics->Velocity.Y = FP.FromString("10");
                     } else {
                         // Copied from OnEntityBumped
-                        koopa->IsInShell = true;
-                        koopa->EnterShell(f, koopaEntity, projectile->Owner, true, false);
+                        koopa->EnterShell(f, koopaEntity, projectileEntity, true, false);
                         holdable->IgnoreOwnerFrames = 15;
                         koopaPhysics->Velocity = new FPVector2(ourPos.X > theirPos.X ? 1 : -1, Constants._5_50);
 
