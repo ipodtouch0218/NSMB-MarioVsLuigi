@@ -30,6 +30,7 @@ namespace NSMB.Networking {
         public static readonly string RoomIdValidChars = "BCDFGHJKLMNPRQSTVWXYZ";
         public static readonly int RoomIdLength = 4;
         private static Dictionary<short, string> RealtimeErrorCodeNames;
+        private static bool joiningRoom;
 
         //---Static Properties
         public static RealtimeClient Client => Instance ? Instance.realtimeClient : null;
@@ -244,15 +245,27 @@ namespace NSMB.Networking {
         }
 
         public static async Task<short> JoinRoom(EnterRoomArgs args) {
-            // Change to region if we need to
-            Debug.Log($"[Network] Attempting to join a game with the ID {args.RoomName}");
-
-            args.RoomName = args.RoomName.ToUpper();
-            if (!await ConnectToRoomsRegion(args.RoomName)) {
-                Debug.Log($"[Network] Failed to change regions- abandoning joining game with ID {args.RoomName}");
+            if (joiningRoom) {
+                // Already joining (e.g. join pressed several times). Another call would reconnect to the
+                // region mid-join, and the server would then refuse it with 32746 ("UserId already joined").
+                Debug.Log($"[Network] Already joining a game, ignoring the join to {args.RoomName}");
+                return (short) ErrorCode.OperationNotAllowedInCurrentState;
             }
 
-            return await Client.JoinRoomAsync(args, false);
+            joiningRoom = true;
+            try {
+                // Change to region if we need to
+                Debug.Log($"[Network] Attempting to join a game with the ID {args.RoomName}");
+
+                args.RoomName = args.RoomName.ToUpper();
+                if (!await ConnectToRoomsRegion(args.RoomName)) {
+                    Debug.Log($"[Network] Failed to change regions- abandoning joining game with ID {args.RoomName}");
+                }
+
+                return await Client.JoinRoomAsync(args, false);
+            } finally {
+                joiningRoom = false;
+            }
         }
 
         private unsafe void UpdateRealtimeProperties() {
