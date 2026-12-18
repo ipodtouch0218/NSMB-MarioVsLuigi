@@ -1119,13 +1119,7 @@ namespace Quantum {
                 } else {
                     mario->IsSliding = true;
                 }
-                    FP slopeSlideSpeed = physics.SlideMaxVelocity;
-                    if (mario->CurrentPowerupState == PowerupState.BlueShell) {
-                        int shellSpeedStage = mario->IsStarmanInvincible ? physics.ShellStarStage : physics.ShellFastSlopeStage;
-                        int baseSpeedStage = mario->IsStarmanInvincible ? physics.StarSpeedStage : physics.RunSpeedStage;
-                        slopeSlideSpeed = physics.WalkMaxVelocity[baseSpeedStage] * physics.WalkBlueShellMultiplier[shellSpeedStage];
-                    }
-                    physicsObject->Velocity.X = FPMath.Sign(physicsObject->FloorAngle) * slopeSlideSpeed;
+                physicsObject->Velocity.X = FPMath.Sign(physicsObject->FloorAngle) * physics.SlideMaxVelocity;
             }
 
             if (mario->IsDrilling) {
@@ -1771,16 +1765,11 @@ namespace Quantum {
                 bool uphill = FPMath.Sign(physicsObject->FloorAngle) != FPMath.Sign(physicsObject->Velocity.X);
                 FP speed = f.DeltaTime * 5 * (uphill ? FPMath.Clamp01(1 - (FPMath.Abs(physicsObject->Velocity.X) / runningMaxSpeed)) : 4);
 
-                // Default slides: 1.25x
-                FP maxSlideSpeed = runningMaxSpeed * FP._1_25;
-                if (blueShell) {
-                    // Blue Shell is slower
-                    int shellSpeedStage = mario->IsStarmanInvincible ? physics.ShellStarStage : physics.ShellFastSlopeStage;
-                    int baseSpeedStage = mario->IsStarmanInvincible ? physics.StarSpeedStage : physics.RunSpeedStage;
-                    maxSlideSpeed = physics.WalkMaxVelocity[baseSpeedStage] * physics.WalkBlueShellMultiplier[shellSpeedStage];
-                }
-
-physicsObject->Velocity.X = FPMath.Clamp(physicsObject->Velocity.X + (FPMath.Sin(angleDeg) * speed), -maxSlideSpeed, maxSlideSpeed);
+                // 1.125x speed if sliding with Blue Shell, 1.25x otherwise
+                FP maxSlideSpeed = runningMaxSpeed * (blueShell ? FP.FromString("1.125") : FP._1_25);
+                physicsObject->Velocity.X = FPMath.Clamp(physicsObject->Velocity.X + (FPMath.Sin(angleDeg) * speed), -maxSlideSpeed, maxSlideSpeed);
+                //FP newY = (uphill ? 0 : -FP._1_50) * FPMath.Abs(newX);
+                //= new FPVector2(newX, newY);
             }
 
             bool stationary = FPMath.Abs(physicsObject->Velocity.X) < FP._0_01 && physicsObject->IsTouchingGround;
