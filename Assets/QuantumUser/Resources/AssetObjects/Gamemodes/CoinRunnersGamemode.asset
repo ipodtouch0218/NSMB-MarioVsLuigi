@@ -42,6 +42,8 @@ MonoBehaviour:
       Value: 378514462062875007
   - Id:
       Value: 480960334749072574
+  - Id:
+      Value: 272410938094904676
   FallbackCoinItem:
     Id:
       Value: 390055422968795145
