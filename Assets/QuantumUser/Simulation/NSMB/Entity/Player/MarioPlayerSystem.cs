@@ -890,8 +890,8 @@ namespace Quantum {
                     || (inputs.Down.IsDown && mario->IsStuckInBlock) // allow Mario to crouch while in a block
                         // this disables crouching when Mario is hip dropping or while he's sliding while not in a Blue Shell
                     || (physicsObject->IsTouchingGround && inputs.Down.IsDown && (!mario->IsGroundpounding && !mario->IsSliding || mario->CurrentPowerupState == PowerupState.BlueShell))
-                        // if Mario is not touching the ground, freeze him in the crouch if he's GOing UP (and not in blue shell), if he holds down then Mario remains in crouch, also disables crouch while underwater and not touching ground
-                    || (!physicsObject->IsTouchingGround && (inputs.Down.IsDown || (physicsObject->Velocity.Y > 0 && mario->CurrentPowerupState != PowerupState.BlueShell)) && mario->IsCrouching && !physicsObject->IsUnderwater)
+                        // if Mario is not touching the ground, he stays crouched as long as he holds down, also disables crouch while underwater and not touching ground
+                    || (!physicsObject->IsTouchingGround && inputs.Down.IsDown && mario->IsCrouching && !physicsObject->IsUnderwater)
                 /* || (mario->IsCrouching && ForceCrouchCheck(f, ref filter, physics)) */
                 )
                 && !mario->HeldEntity.IsValid
@@ -989,6 +989,7 @@ namespace Quantum {
             }
 
             if (!mario->IsPropellerFlying && !mario->IsSpinnerFlying && !inputs.AllowGroundpoundWithLeftRight && (inputs.Left.IsDown || inputs.Right.IsDown)) {
+                mario->GroundpoundCooldownFrames = 1;
                 return;
             }
 
@@ -1118,7 +1119,7 @@ namespace Quantum {
                 } else {
                     mario->IsSliding = true;
                 }
-                    physicsObject->Velocity.X = FPMath.Sign(physicsObject->FloorAngle) * physics.SlideMaxVelocity;
+                physicsObject->Velocity.X = FPMath.Sign(physicsObject->FloorAngle) * physics.SlideMaxVelocity;
             }
 
             if (mario->IsDrilling) {
@@ -1764,7 +1765,9 @@ namespace Quantum {
                 bool uphill = FPMath.Sign(physicsObject->FloorAngle) != FPMath.Sign(physicsObject->Velocity.X);
                 FP speed = f.DeltaTime * 5 * (uphill ? FPMath.Clamp01(1 - (FPMath.Abs(physicsObject->Velocity.X) / runningMaxSpeed)) : 4);
 
-                physicsObject->Velocity.X = FPMath.Clamp(physicsObject->Velocity.X + (FPMath.Sin(angleDeg) * speed), -(runningMaxSpeed * FP._1_25), runningMaxSpeed * FP._1_25);
+                // 1.125x speed if sliding with Blue Shell, 1.25x otherwise
+                FP maxSlideSpeed = runningMaxSpeed * (blueShell ? FP.FromString("1.125") : FP._1_25);
+                physicsObject->Velocity.X = FPMath.Clamp(physicsObject->Velocity.X + (FPMath.Sin(angleDeg) * speed), -maxSlideSpeed, maxSlideSpeed);
                 //FP newY = (uphill ? 0 : -FP._1_50) * FPMath.Abs(newX);
                 //= new FPVector2(newX, newY);
             }
@@ -2717,13 +2720,6 @@ namespace Quantum {
                     // Bounce
                     f.Events.MarioPlayerStompedByTeammate(defender);
                 } else {
-                    if (attackerMario->IsPropellerFlying && attackerMario->IsDrilling) {
-                        attackerMario->IsDrilling = false;
-                        attackerMario->DoEntityBounce = true;
-                        if (!attackerMario->IsSpinnerFlying && !attackerMario->IsPropellerFlying) {
-                            attackerMario->ForceJumpTimer = 8;
-                        }
-                    }
                     KnockbackStrength strength = groundpounded ? KnockbackStrength.Groundpound : KnockbackStrength.Normal;
                     bool dealtKnockback = defenderMario->DoKnockback(f, defender, !fromRight, dropStars ? (groundpounded ? 3 : 1) : 0, strength, attacker);
                     if (dealtKnockback || !groundpounded) {
