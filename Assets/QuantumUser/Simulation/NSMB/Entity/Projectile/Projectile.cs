@@ -70,7 +70,7 @@ namespace Quantum {
                 // Moving in same direction
                 && FPMath.Sign(ownerPhysicsObject->Velocity.X) == 1 == FacingRight) {
 
-                Speed += FPMath.Abs(ownerPhysicsObject->Velocity.X);
+                Speed += FPMath.Abs(ownerPhysicsObject->Velocity.X / 3);
             }
 
             // Physics
