@@ -2283,8 +2283,11 @@ namespace Quantum {
                         projectile->Speed *= Constants._0_85;
                         projectilePhysics->Gravity *= Constants._0_85;
                         projectilePhysics->Velocity.Y = projectile->Speed;
+                        // Deflect it
+                        mario->FacingRight = hitFromRight;
                     } else if (mario->IsCrouchedInShell) {
                         mario->IsGroundpounding = false;
+                        // Kick it
                         marioPhysics->Velocity.X = physicsInfo.WalkMaxVelocity[physicsInfo.StarSpeedStage] * (hitFromRight ? -1 : 1);
 
                         f.Events.MarioPlayerBlueShellStomped(marioEntity);
