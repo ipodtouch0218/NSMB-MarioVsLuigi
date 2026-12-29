@@ -122,8 +122,10 @@ Laxan3000
 MiiBumm
 mindnomad
 notossdekasaihassei
+SwordCatMeow
 TheCyVap
 Vinnnnnnny
+Windows10V
 
 <color=yellow>{ui.about.credits.leveldesign}</color>
 Atwer
@@ -169,5 +171,7 @@ TeridaxXD001 (Models)
 Treeki (UI)
 VentureSonic (Background)
 vlco_o (Sound)
+WaluigiTheLagger (UI)
+Windows10V (Models/Sound)
 xFrostyCake123 (Sound)
 

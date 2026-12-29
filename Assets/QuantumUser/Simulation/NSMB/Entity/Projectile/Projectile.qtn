@@ -10,9 +10,18 @@ component Projectile {
 	[ExcludeFromPrototype] bool HasBounced;
 	[ExcludeFromPrototype] bool CheckedCollision;
 	[ExcludeFromPrototype] byte Combo;
+	[ExcludeFromPrototype] byte Frame;
+
+	// Specifically for Boomerang
+	[ExcludeFromPrototype] byte OvershootFrames;
 }
 
 signal OnProjectileHitEntity(EntityRef projectile, EntityRef hitEntity);
+
+// Particle and sound effect
+event BoomerangPierced {
+	EntityRef Entity;
+}
 
 event ProjectileDestroyed {
 	EntityRef Entity;
