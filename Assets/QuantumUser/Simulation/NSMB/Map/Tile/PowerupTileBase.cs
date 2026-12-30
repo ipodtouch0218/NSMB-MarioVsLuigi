@@ -29,7 +29,12 @@ namespace Quantum {
             }
 
             CoinItemAsset powerupToSpawn = GetItemAsset(f, entity, mario);
-            Bump(f, null, tilePosition, resultTile, direction, entity, allowSelfDamage, powerupToSpawn.Prefab);
+            if (powerupToSpawn == null) {
+                f.Signals.OnMarioPlayerCollectedCoin(entity, EntityRef.None, QuantumUtils.RelativeTileToWorld(f, tilePosition) + FPVector2.One * FP._0_25, true, direction == InteractionDirection.Down);
+                Bump(f, null, tilePosition, resultTile, direction, entity, allowSelfDamage);
+            } else {
+                Bump(f, null, tilePosition, resultTile, direction, entity, allowSelfDamage, powerupToSpawn.Prefab);
+            }
             playBumpSound = false;
             return false;
         }
